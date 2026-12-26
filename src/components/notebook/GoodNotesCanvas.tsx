@@ -983,6 +983,7 @@ export function GoodNotesCanvas({
         <div
           ref={surfaceRef}
           data-paper-surface="true"
+          data-editor-paper="true"
           data-dark-paper={darkPaper ? "true" : "false"}
           onPointerDown={handleSurfacePointerDown}
           onPointerMove={handleSurfacePointerMove}

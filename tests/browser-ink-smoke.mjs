@@ -23,21 +23,21 @@ try{
  const rust=await makePage();
  await rust.goto(origin+"/?ink-engine=rust",{waitUntil:"domcontentloaded",timeout:120000});
  await status(rust,"rust"); console.log("Rust load passed");
- // The starter notebook opens automatically after IndexedDB hydration. Wait for the canvas first.
- const surface=rust.locator("[data-paper-surface='true']").first();
- console.log("Waiting for starter canvas");
- try { await surface.waitFor({state:"visible",timeout:15000}); }
- catch { console.log("Canvas not visible; opening starter notebook"); await rust.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().click({timeout:15000}); await surface.waitFor({state:"visible",timeout:15000}); }
+ // Home thumbnails also use data-paper-surface, so select the actual editor only.
+ const surface=rust.locator("[data-editor-paper='true']");
+ console.log("Opening starter notebook");
+ await rust.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().click({timeout:15000});
+ await surface.waitFor({state:"visible",timeout:15000});
  console.log("Canvas visible");
  const box=await surface.boundingBox({timeout:15000});
- assert.ok(box && box.width>100);
+ assert.ok(box && box.width>100 && box.height>300, 'Expected full editor paper');
  console.log('Canvas bounds',box);
  const x=Math.min(1400,Math.max(40,box.x+box.width*0.65));
  const y=Math.min(900,Math.max(120,box.y+Math.min(140,box.height*0.13)));
  console.log('Drawing at',x,y);
- await rust.mouse.move(x,y);
- await rust.mouse.down();
- await rust.mouse.move(x+45,y+50,{steps:8});
+ await rust.mouse.move(x,y); console.log('Pointer moved');
+ await rust.mouse.down(); console.log('Pointer down');
+ await rust.mouse.move(x+45,y+50,{steps:8}); console.log('Pointer drag finished');
  await rust.mouse.up();
  console.log("Pointer sequence completed");
  await rust.waitForFunction(()=>document.documentElement.dataset.shootnoteInkUsed==="true",null,{timeout:30000});
