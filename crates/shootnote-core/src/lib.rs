@@ -6,3 +6,5 @@
 pub mod paper;
 
 pub mod stroke;
+
+pub mod pen_input;

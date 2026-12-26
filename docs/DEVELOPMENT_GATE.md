@@ -53,3 +53,9 @@ cargo test --workspace --locked
 
 - Stage 01 PASS (commit 669d125800b04cfbb1ef5418b601f825048c7abf; [CI run 51969537131](https://github.com/nutfull123/jodprachum-ai/actions/runs/51969537131)): TypeScript 22/22, Rust fmt, Clippy และ cargo test ทั้ง unit และ 22 fixture cases ผ่านหลังแก้ rustfmt รอบแรก; Vercel preview ผ่าน. Merge PR #1 แล้ว. Production core ยังเป็น TypeScript.
 - Stage 02A: Hit testing เท่านั้น (ส่วนหนึ่งของ Stage 02) — 20 shared fixture cases, invalid coordinates Rust unit test, รัน Stage 01 ซ้ำใน CI เพื่อป้องกัน regression. ห้ามถือว่าแรงกด/การสร้าง stroke path หรือ WASM integration เสร็จจากผล hit-testing นี้.
+
+## Stage 02B: Pen input and pressure policy
+
+- Stage 02A PASS (3c0acf0fb1bbeb9c42a86b9dc7067296e62f1488; [CI run 51969892983](https://github.com/nutfull123/jodprachum-ai/actions/runs/51969892983)): TypeScript 42/42, Rust fmt/Clippy/cargo test and Vercel preview passed; PR #2 merged.
+- Stage 02B acceptance: 30 new shared cases (12 pressure, 12 sample spacing, 6 renderer options); TypeScript tests compare extracted helpers to the expressions in the previous UI. Rust boundary safety tests reject nonfinite coordinates. Existing 42 cases must still pass.
+- Refactor only the TypeScript input policy and perfect-freehand options using equivalent helpers. The web still renders via perfect-freehand. The Rust outline/path engine and actual Apple Pencil/WASM integration remain separate. Preserve stored stroke points and existing IDs.

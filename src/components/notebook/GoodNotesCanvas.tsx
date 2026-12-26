@@ -37,6 +37,7 @@ import { downloadTextFile, sanitizeFileName } from "../../lib/export-utils";
 import { formatFileSize } from "../../lib/link-utils";
 import { hitTestStroke } from "../../lib/media-utils";
 import { strokePointsToSvgPath } from "../../lib/notebook-crdt";
+import { normalizePointerPressure, shouldAppendStrokePoint } from "../../lib/pen-input";
 import { resolvePageDimensions } from "../../lib/paper-utils";
 import { recognizeHeldShape } from "../../lib/shape-recognizer";
 import { getShapeSvgPath } from "../../lib/shape-svg";
@@ -802,10 +803,7 @@ export function GoodNotesCanvas({
     }
 
     const isStylus = e.pointerType === "pen";
-    const pressure =
-      isStylus && Number.isFinite(e.pressure) && e.pressure > 0
-        ? e.pressure
-        : 0.5;
+    const pressure = normalizePointerPressure(isStylus, e.pressure);
     liveStylusRef.current = isStylus;
     livePointsRef.current = [[x, y, pressure]];
     renderLivePathNow();
@@ -899,17 +897,8 @@ export function GoodNotesCanvas({
     for (const sample of samples) {
       const pt = toCanvasCoords(sample.clientX, sample.clientY);
       const last = livePointsRef.current[livePointsRef.current.length - 1];
-      if (last) {
-        const dx = pt.x - last[0];
-        const dy = pt.y - last[1];
-        if (dx * dx + dy * dy < 1.44) {
-          continue;
-        }
-      }
-      const pressure =
-        isStylus && Number.isFinite(sample.pressure) && sample.pressure > 0
-          ? sample.pressure
-          : 0.5;
+      if (!shouldAppendStrokePoint(last, pt.x, pt.y)) continue;
+      const pressure = normalizePointerPressure(isStylus, sample.pressure);
       livePointsRef.current.push([pt.x, pt.y, pressure]);
       added = true;
     }
