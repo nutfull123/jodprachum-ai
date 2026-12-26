@@ -445,7 +445,8 @@ function buildMultiPagePdfBlob(
 
 export async function exportNotebookToPdf(
   notebook: ShootNotebook,
-  customTemplates?: CustomPaperTemplate[]
+  customTemplates?: CustomPaperTemplate[],
+  fileName?: string
 ): Promise<void> {
   const pages = ensureNotebookPages(notebook);
   const rendered: Array<{
@@ -474,7 +475,7 @@ export async function exportNotebookToPdf(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${sanitizeFileName(notebook.title)}.pdf`;
+  a.download = fileName ?? `${sanitizeFileName(notebook.title)}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -489,7 +490,8 @@ function toHex6(color?: string, fallback: string = "1C1B18"): string {
 
 export async function exportNotebookToPptx(
   notebook: ShootNotebook,
-  customTemplates?: CustomPaperTemplate[]
+  customTemplates?: CustomPaperTemplate[],
+  fileName?: string
 ): Promise<void> {
   const PptxGenJS = (await import("pptxgenjs")).default;
   const pptx = new PptxGenJS();
@@ -670,6 +672,6 @@ export async function exportNotebookToPptx(
   }
 
   await pptx.writeFile({
-    fileName: `${sanitizeFileName(notebook.title)}.pptx`,
+    fileName: fileName ?? `${sanitizeFileName(notebook.title)}.pptx`,
   });
 }

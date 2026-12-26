@@ -81,7 +81,9 @@ import {
   saveNotebook,
   setDisplayName,
 } from "../../lib/storage";
-import { downloadTextFile, sanitizeFileName } from "../../lib/export-utils";
+import { downloadTextFile } from "../../lib/export-utils";
+import { normalizeImportTitle } from "../../lib/file-names";
+import { useFileNameDialog } from "../FileNameDialog";
 import { CustomTemplateModal } from "./CustomTemplateModal";
 import { GoodNotesCanvas } from "./GoodNotesCanvas";
 import { InsertLinkModal } from "./InsertLinkModal";
@@ -196,6 +198,7 @@ export function ShootNoteWorkspace({
   const [presenterOpen, setPresenterOpen] = useState<boolean>(false);
   const [slideLayoutMenuOpen, setSlideLayoutMenuOpen] = useState<boolean>(false);
   const [isImportingPdf, setIsImportingPdf] = useState<boolean>(false);
+  const { requestName, nameDialog } = useFileNameDialog();
 
   const eraserUndoBaseRef = useRef<ShootNotebook | null>(null);
   const eraserSessionPushedRef = useRef<boolean>(false);
@@ -733,9 +736,16 @@ export function ShootNoteWorkspace({
     file: File,
     folderId?: string | null
   ) => {
+    const title = await requestName({
+      title: "ตั้งชื่อสมุดจาก PDF",
+      defaultName: normalizeImportTitle(file.name, ".pdf") || "เอกสาร PDF",
+      importExtension: ".pdf",
+      action: "นำเข้า",
+    });
+    if (!title) return;
     setIsImportingPdf(true);
     try {
-      const importedPages = await importPdfFileToPages(file);
+      const importedPages = await importPdfFileToPages(file, { documentTitle: title });
       if (importedPages.length === 0) {
         showNotice("ไม่พบหน้าเอกสารในไฟล์ PDF นี้");
         return;
@@ -757,7 +767,7 @@ export function ShootNoteWorkspace({
             ? crypto.randomUUID()
             : `nb-pdf-${now}`,
         kind: "notebook",
-        title: file.name.replace(/\.pdf$/i, "") || "เอกสาร PDF",
+        title,
         folderId: folderId ?? currentFolderId ?? null,
         paperTemplate: "blank",
         pageHeight: firstPage.pageHeight,
@@ -783,12 +793,21 @@ export function ShootNoteWorkspace({
 
   const handleAppendPdfToActiveNotebook = async (file: File) => {
     if (!activeNotebook) return;
+    const title = await requestName({
+      title: "ตั้งชื่อเอกสารที่จะเพิ่ม",
+      defaultName: normalizeImportTitle(file.name, ".pdf") || "เอกสาร PDF",
+      importExtension: ".pdf",
+      description: "จะใช้เป็นชื่อหน้าที่นำเข้า โดยไม่เปลี่ยนชื่อสมุดเดิม",
+      action: "เพิ่มหน้า",
+    });
+    if (!title || activeNotebookRef.current?.id !== activeNotebook.id) return;
     setIsImportingPdf(true);
     try {
       const rawPages = getRawPages(activeNotebook);
       const maxOrder = Math.max(-1, ...rawPages.map((p) => p.order));
       const importedPages = await importPdfFileToPages(file, {
         startOrder: maxOrder + 1,
+        documentTitle: title,
       });
       if (importedPages.length === 0) {
         showNotice("ไม่พบหน้าเอกสารในไฟล์ PDF นี้");
@@ -814,7 +833,7 @@ export function ShootNoteWorkspace({
       newPages.forEach((page) =>
         syncSessionRef.current?.broadcastDelta({ type: "page", page })
       );
-      showNotice(`เพิ่มหน้าจาก PDF "${file.name}" (${newPages.length} หน้า) แล้ว`);
+      showNotice(`เพิ่มหน้าจาก PDF "${title}" (${newPages.length} หน้า) แล้ว`);
     } catch {
       showNotice("ไม่สามารถอ่านไฟล์ PDF นี้ได้");
     } finally {
@@ -1053,6 +1072,13 @@ export function ShootNoteWorkspace({
 
   const handleExportPng = async () => {
     if (!activeNotebook || !activePage) return;
+    const fileName = await requestName({
+      title: "ตั้งชื่อไฟล์ PNG",
+      defaultName: `${activeNotebook.title}-p${activePageIndex + 1}`,
+      extension: ".png",
+      action: "ส่งออก",
+    });
+    if (!fileName) return;
     const canvas = await renderNotebookPageToCanvas(
       activeNotebook,
       activePage,
@@ -1064,7 +1090,7 @@ export function ShootNoteWorkspace({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${sanitizeFileName(activeNotebook.title)}-p${activePageIndex + 1}.png`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1074,16 +1100,30 @@ export function ShootNoteWorkspace({
 
   const handleExportPdf = async () => {
     if (!activeNotebook) return;
+    const fileName = await requestName({
+      title: "ตั้งชื่อไฟล์ PDF",
+      defaultName: activeNotebook.title,
+      extension: ".pdf",
+      action: "ส่งออก",
+    });
+    if (!fileName) return;
     showNotice("กำลังสร้างไฟล์ PDF ทุกหน้า...");
-    await exportNotebookToPdf(activeNotebook, customTemplates)
+    await exportNotebookToPdf(activeNotebook, customTemplates, fileName)
       .then(() => showNotice("ส่งออก PDF เรียบร้อยแล้ว"))
       .catch(() => showNotice("ส่งออก PDF ไม่สำเร็จ"));
   };
 
   const handleExportPptx = async () => {
     if (!activeNotebook) return;
+    const fileName = await requestName({
+      title: "ตั้งชื่อไฟล์ PowerPoint",
+      defaultName: activeNotebook.title,
+      extension: ".pptx",
+      action: "ส่งออก",
+    });
+    if (!fileName) return;
     showNotice("กำลังสร้างไฟล์ PowerPoint (.pptx)...");
-    await exportNotebookToPptx(activeNotebook, customTemplates).catch(() =>
+    await exportNotebookToPptx(activeNotebook, customTemplates, fileName).catch(() =>
       showNotice("ส่งออก PowerPoint ไม่สำเร็จ")
     );
   };
@@ -1110,6 +1150,13 @@ export function ShootNoteWorkspace({
 
   const handleExportJson = async () => {
     if (!activeNotebook) return;
+    const fileName = await requestName({
+      title: "ตั้งชื่อไฟล์สำรอง ShootNote",
+      defaultName: activeNotebook.title,
+      extension: ".shootnote.json",
+      action: "ส่งออก",
+    });
+    if (!fileName) return;
     const payload = JSON.stringify(
       { format: "shootnote-v1", notebook: activeNotebook },
       null,
@@ -1117,7 +1164,7 @@ export function ShootNoteWorkspace({
     );
     downloadTextFile(
       payload,
-      `${sanitizeFileName(activeNotebook.title)}.shootnote.json`,
+      fileName,
       "application/json;charset=utf-8;"
     );
   };
@@ -1131,22 +1178,36 @@ export function ShootNoteWorkspace({
       };
       const nb = parsed.notebook || (parsed as unknown as ShootNotebook);
       if (!nb || !Array.isArray(nb.strokes) || !Array.isArray(nb.items)) {
+        showNotice("ไฟล์สำรอง ShootNote ไม่ถูกต้อง");
         return;
       }
+      const title = await requestName({
+        title: "ตั้งชื่อสมุดจากไฟล์สำรอง",
+        defaultName: (typeof nb.title === "string" && nb.title.trim()) || normalizeImportTitle(file.name, ".shootnote.json") || "สมุดนำเข้า",
+        action: "นำเข้า",
+      });
+      if (!title) return;
+      const now = Date.now();
       const imported: ShootNotebook = {
         ...nb,
+        title,
+        folderId: currentFolderId ?? null,
         id:
           typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
             ? crypto.randomUUID()
             : `nb-${Date.now()}`,
         roomId: undefined,
-        updatedAt: Date.now(),
+        roomPinProtected: undefined,
+        metaUpdatedAt: now,
+        createdAt: now,
+        updatedAt: now,
       };
-      onUpsertNotebook(imported);
       await saveNotebook(imported);
+      onUpsertNotebook(imported);
       onSelectNotebook(imported.id);
+      showNotice(`นำเข้าสมุด "${title}" แล้ว`);
     } catch {
-      // Ignore invalid JSON
+      showNotice("ไม่สามารถนำเข้าไฟล์สำรอง ShootNote ได้");
     }
   };
 
@@ -1312,6 +1373,8 @@ export function ShootNoteWorkspace({
           onMoveNotebook={onMoveNotebook}
         />
 
+        {nameDialog}
+        {statusNotice && <div role="status" className="fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-medium text-sky-800 shadow-lg">{statusNotice}</div>}
         <JoinRoomPromptModal
           roomCode={pendingJoinRoomCode || null}
           initialDisplayName={collabName}
@@ -1325,6 +1388,7 @@ export function ShootNoteWorkspace({
 
   return (
     <div className="relative flex w-full flex-1 min-h-0 overflow-hidden">
+      {nameDialog}
       <NotebookSidebar
         notebooks={notebooks}
         folders={folders}
@@ -1753,10 +1817,12 @@ export function ShootNoteWorkspace({
                           <button
                             type="button"
                             onClick={() => setActivePageId(pg.id)}
-                            className="px-2.5 py-1 whitespace-nowrap"
+                            title={pg.title}
+                            className="max-w-[14rem] truncate px-2.5 py-1 whitespace-nowrap"
                           >
-                            {pg.aspect === "slide16x9" ? "สไลด์" : "หน้า"}{" "}
-                            {idx + 1}
+                            {pg.paperSize === "pdf_custom" && pg.title
+                              ? pg.title
+                              : `${pg.aspect === "slide16x9" ? "สไลด์" : "หน้า"} ${idx + 1}`}
                           </button>
                           {activePages.length > 1 && (
                             <button

@@ -55,6 +55,7 @@ export async function importPdfFileToPages(
   file: File,
   options?: {
     startOrder?: number;
+    documentTitle?: string;
     onProgress?: (currentPage: number, totalPages: number) => void;
   }
 ): Promise<ImportedPdfPageResult[]> {
@@ -111,7 +112,7 @@ export async function importPdfFileToPages(
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? `page-${crypto.randomUUID().slice(0, 8)}`
           : `page-pdf-${now}-${pNum}`,
-      title: `หน้า ${pNum}`,
+      title: options?.documentTitle ? `${options.documentTitle} · หน้า ${pNum}` : `หน้า ${pNum}`,
       paperTemplate: "blank",
       paperSize: "pdf_custom",
       orientation,
@@ -128,7 +129,7 @@ export async function importPdfFileToPages(
       blobId,
       blob,
       mimeType: "image/jpeg",
-      fileName: `${file.name}-page-${pNum}.jpg`,
+      fileName: `${options?.documentTitle ?? file.name}-page-${pNum}.jpg`,
     });
   }
 

@@ -14,8 +14,8 @@ import {
   formatAsMarkdown,
   formatForLineChat,
   formatTasksAsCsv,
-  sanitizeFileName,
 } from "../lib/export-utils";
+import { useFileNameDialog } from "./FileNameDialog";
 
 interface ExportMenuProps {
   meeting: SavedMeeting;
@@ -44,10 +44,26 @@ export function ExportMenu({ meeting }: ExportMenuProps) {
     }
   };
 
-  const baseName = sanitizeFileName(meeting.analysis.meetingTitle);
+  const { requestName, nameDialog } = useFileNameDialog();
+
+  const exportMeeting = async (extension: ".csv" | ".md") => {
+    const fileName = await requestName({
+      title: extension === ".csv" ? "ตั้งชื่อไฟล์ CSV" : "ตั้งชื่อไฟล์ Markdown",
+      defaultName: meeting.analysis.meetingTitle + (extension === ".csv" ? "-tasks" : ""),
+      extension,
+      action: "ดาวน์โหลด",
+    });
+    if (!fileName) return;
+    downloadTextFile(
+      extension === ".csv" ? formatTasksAsCsv(meeting) : formatAsMarkdown(meeting),
+      fileName,
+      extension === ".csv" ? "text/csv;charset=utf-8;" : "text/markdown;charset=utf-8;"
+    );
+  };
 
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
+      {nameDialog}
       <button
         type="button"
         onClick={() => handleCopy("line")}
@@ -68,13 +84,7 @@ export function ExportMenu({ meeting }: ExportMenuProps) {
 
       <button
         type="button"
-        onClick={() =>
-          downloadTextFile(
-            formatTasksAsCsv(meeting),
-            `${baseName}-tasks.csv`,
-            "text/csv;charset=utf-8;"
-          )
-        }
+        onClick={() => exportMeeting(".csv")}
         className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper transition-colors"
       >
         <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
@@ -83,13 +93,7 @@ export function ExportMenu({ meeting }: ExportMenuProps) {
 
       <button
         type="button"
-        onClick={() =>
-          downloadTextFile(
-            formatAsMarkdown(meeting),
-            `${baseName}.md`,
-            "text/markdown;charset=utf-8;"
-          )
-        }
+        onClick={() => exportMeeting(".md")}
         className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper transition-colors"
       >
         <FileText className="h-3.5 w-3.5 text-indigo-600" />
