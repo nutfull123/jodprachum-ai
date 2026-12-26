@@ -12,3 +12,5 @@ pub mod pen_input;
 pub mod stroke_path;
 
 pub mod centerline;
+
+pub mod ink_outline;
