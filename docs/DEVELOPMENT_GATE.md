@@ -64,3 +64,11 @@ cargo test --workspace --locked
 
 - Stage 02B PASS (b57b3fdc75383775c44dcde27dfd8cf7886eb7d1; [CI run 51970551698](https://github.com/nutfull123/jodprachum-ai/actions/runs/51970551698)): 72/72 TypeScript cases, Rust fmt/Clippy/cargo test and Vercel preview passed. PR #3 merged.
 - Stage 02C: serialize existing outline points into matching closed SVG quadratic path commands M/Q/Z, including single-dot, duplicates, negative zero, decimal midpoint and rounding. 15 shared fixtures generated from the original TypeScript function; Rust rejects nonfinite or unsupported coordinate magnitude. All previous 72 cases must still pass. This does not port the perfect-freehand outline algorithm or enable WASM yet.
+
+- Stage 02C PASS (9e5fd22e826a703f9da2e1878002166c7e711930; [CI run 51971028794](https://github.com/nutfull123/jodprachum-ai/actions/runs/51971028794)): 87/87 shared fixtures, Rust fmt/Clippy/cargo test and Vercel preview passed. PR #4 merged; main deployment passed.
+
+## Stage 02D: stroke centerline preprocessing
+
+- Port the adjusted point, pressure, distance, direction and running-length calculation, not the outline generator. Keep production TypeScript unchanged.
+- 18 new inputs must be compared to the actual locked perfect-freehand 1.2.3 package in CI (absolute tolerance 1e-9 for each number; exact output length). CI fails if reference output is missing. Include dots, two-point interpolation, duplicates, minimum size, complete stroke and negative/default pressure. Invalid inputs return an error rather than propagating NaN.
+- Generate oracle via `npm ci --ignore-scripts --no-audit --no-fund` then `node tests/generate-centerline-reference.mjs /tmp/centerline.tsv`; run `SHOOTNOTE_CENTERLINE_FIXTURES=/tmp/centerline.tsv cargo test --workspace --locked`. The existing 87 reference cases must still pass. Browser remains unchanged.
