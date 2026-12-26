@@ -32,8 +32,6 @@ jobs:
   core-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SHOOTNOTE_CENTERLINE_FIXTURES: ${{ runner.temp }}/centerline-reference.tsv
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,7 +42,10 @@ jobs:
       - name: Install locked JS reference dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Generate live centerline oracle
-        run: node tests/generate-centerline-reference.mjs "$SHOOTNOTE_CENTERLINE_FIXTURES"
+        run: |
+          reference="$RUNNER_TEMP/centerline-reference.tsv"
+          node tests/generate-centerline-reference.mjs "$reference"
+          echo "SHOOTNOTE_CENTERLINE_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
