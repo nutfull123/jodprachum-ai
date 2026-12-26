@@ -13,8 +13,7 @@ fn matches_shared_svg_path_fixtures() {
             fields[1]
                 .split(';')
                 .map(|point| {
-                    let values: Vec<f64> =
-                        point.split(',').map(|n| n.parse().unwrap()).collect();
+                    let values: Vec<f64> = point.split(',').map(|n| n.parse().unwrap()).collect();
                     assert_eq!(values.len(), 2);
                     [values[0], values[1]]
                 })
