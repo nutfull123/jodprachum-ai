@@ -1,0 +1,17 @@
+# name	local id,time,order,height,width,orientation,paper,template,background,blob,tag	remote
+empty	-	-
+local_only	a,10,0,1600,900,portrait,a4,-,-,-,L0	-
+remote_only	-	b,20,0,2000,800,landscape,a5,-,-,-,R0
+same_grow	a,10,0,2000,900,portrait,a4,-,-,-,L0	a,20,0,1000,900,portrait,a4,-,-,-,R0
+same_older_grow	a,20,0,1000,900,portrait,a4,-,-,-,L0	a,10,0,2000,900,portrait,a4,-,-,-,R0
+rotation	a,10,0,2000,900,portrait,a4,-,-,-,L0	a,20,0,900,2000,landscape,a4,-,-,-,R0
+paper_change	a,10,0,2000,900,portrait,a4,-,-,-,L0	a,20,0,1000,700,portrait,a5,-,-,-,R0
+fallback_all	a,10,0,0,900,portrait,goodnotes_standard,T1,DATA,BLOB,L0	a,20,1,-,-,-,-,-,-,-,R0
+missing_defaults	a,10,0,2000,-,-,-,-,-,-,L0	a,20,1,1000,-,portrait,goodnotes_standard,-,-,-,R0
+tie	a,10,0,1000,900,portrait,a4,T1,D1,B1,L0	a,10,1,2000,800,portrait,a4,T2,D2,B2,R0
+duplicate_local	a,10,0,1000,900,portrait,a4,-,-,-,L0|a,1,1,500,600,portrait,a5,-,-,-,L1	-
+duplicate_remote	-	a,10,0,1000,900,portrait,a4,T1,-,-,R0|a,20,1,500,-,portrait,a4,-,D2,-,R1
+mixed	a,10,0,1000,900,portrait,a4,-,-,-,L0|b,20,1,1000,900,portrait,a5,-,-,-,L1	b,10,0,1500,700,portrait,a5,-,-,-,R0|c,10,2,1000,600,landscape,a4,-,-,-,R1
+negative_height	a,10,0,-5,900,portrait,a4,-,-,-,L0	a,20,1,0,900,landscape,a4,-,-,-,R0
+zero_width	a,10,0,1000,900,portrait,a4,-,-,-,L0	a,20,0,1000,0,portrait,a4,-,-,-,R0
+unicode	หน้า๑,10,0,1000,900,portrait,a4,模板,-,-,L0	หน้า๑,20,0,1100,-,portrait,a4,-,-,-,R0

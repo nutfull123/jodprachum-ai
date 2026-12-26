@@ -15,6 +15,8 @@ on:
       - "tests/generate-eraser-reference.mjs"
       - "tests/generate-eraser-drag-reference.mjs"
       - "tests/generate-lww-reference.mjs"
+      - "tests/generate-page-merge-reference.mjs"
+      - "src/lib/page-merge.ts"
       - "src/lib/lww-merge.ts"
       - "src/lib/eraser-utils.ts"
       - "package-lock.json"
@@ -72,6 +74,11 @@ jobs:
           reference="$RUNNER_TEMP/lww-reference.tsv"
           node --experimental-strip-types tests/generate-lww-reference.mjs "$reference"
           echo "SHOOTNOTE_LWW_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate live page merge oracle
+        run: |
+          reference="$RUNNER_TEMP/page-merge-reference.tsv"
+          node --experimental-strip-types tests/generate-page-merge-reference.mjs "$reference"
+          echo "SHOOTNOTE_PAGE_MERGE_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
