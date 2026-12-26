@@ -1,0 +1,50 @@
+# ShootNote: development gate สำหรับทุกระบบ Rust
+
+## คำสั่งพัฒนาต่อ (Prompt Master)
+
+> พัฒนา ShootNote ไป Rust ทีละระบบจาก GitHub main ล่าสุด โดยเริ่มใน branch ทดลองตาม roadmap และรักษาข้อมูลสมุดเก่า รูปแบบไฟล์สำรอง และพฤติกรรมบนเว็บ/iPad เดิมไว้
+>
+> ก่อนลงมือระบุขอบเขตระบบย่อยและเกณฑ์ตรวจรับที่ตรวจซ้ำได้ อ่าน source ปัจจุบันและเพิ่ม fixtures ที่ครอบคลุมกรณีปกติ ขอบเขต ความเข้ากันได้ และ failure modes ใช้ Rust unit tests, parity tests กับ TypeScript, formatter, Clippy และ build/CI ตามขอบเขต
+>
+> ตรวจผลจากคำสั่งจริงหรือ GitHub Actions ของ commit นั้นเท่านั้น แยกผล written / inspected / executed / passed / blocked. ถ้าขาด compiler, access, runner, dependency หรือผลทดสอบไม่ผ่าน ให้บันทึก blocker และหยุดขั้นที่ต้องพึ่งผลนั้น ห้ามข้ามไปขั้นถัดไปหรือ merge เข้า main โดยถือว่าการตรวจโค้ดคือการทดสอบผ่าน
+>
+> เมื่อทุก gate ของระบบย่อยผ่าน ให้ตรวจว่าระบบเดิมไม่เสียหาย เก็บ baseline, fixture, commit และผลทดสอบไว้ พร้อมแจ้งข้อจำกัด ก่อนเริ่มระบบย่อยถัดไป การเชื่อม engine เข้า production ต้องผ่าน WASM/browser/iPad tests แยกต่างหากและมี fallback; ห้ามเปลี่ยน schema หรือ storage keys โดยไม่มี migration ที่ทดสอบและย้อนกลับได้.
+
+## เกณฑ์รับงาน
+
+| ID | เกณฑ์ | หลักฐาน |
+| --- | --- | --- |
+| R1 | หนึ่งระบบย่อยต่อขั้น | ขอบเขตและ isolated branch |
+| R2 | พฤติกรรมเดิมต้องเท่ากัน | shared fixtures ฝั่ง TS และ Rust |
+| R3 | Rust ต้อง compile และทดสอบจริง | `cargo fmt`, `cargo clippy`, `cargo test` exit 0 |
+| R4 | ไม่ขึ้น main/เปิดใช้ก่อนผ่าน | ตรวจ commit + branch; browser/WASM gates ก่อนเปิดจริง |
+| R5 | ห้ามสร้างผลผ่านปลอม | logs และผล CI ของ SHA จริง |
+| R6 | ไม่ทำข้อมูลเดิมหาย | schema/storage keys ไม่เปลี่ยน; migration tests เมื่อจำเป็น |
+
+## ลำดับงาน
+
+1. Stage 01 — Paper Geometry: A4/A5/A3/B5/Letter/สไลด์/ขนาด PDF แบบกำหนดเอง, orientation และ legacy fallback.
+2. Stage 02 — Stroke geometry, hit testing และ pressure points.
+3. Stage 03 — Partial eraser และ merge/undo; ทดสอบ fragments และ tombstones.
+4. Stage 04 — WASM adapter และการเลือก engine แบบ opt-in.
+5. Stage 05 — Vector PDF; ฟอนต์ไทยและภาพพื้นหลังต้นฉบับ.
+6. Stage 06 — Offline sync, cloud API/auth.
+7. Stage 07 — Frontend Rust prototype และ migration ทีละหน้าหลังผ่าน iPad tests.
+
+### Stage 01 test oracle / stop conditions
+
+- 22 shared cases: `tests/fixtures/paper-geometry.tsv` ต้องตรงทั้ง width, height, orientation, paper size ทุกแถวใน TS และ Rust
+- กรณี legacy slide ต้องได้ 1280 × 720 แม้ไม่มี paper size; explicit orientation ต้องไม่ถูกกลับเอง
+- ค่าที่ไม่จำกัด (NaN/Infinity) ใน Rust ต้อง fallback ไม่ส่งต่อไป renderer
+- ถ้า TypeScript ผ่านแต่ Rust ยังไม่ได้ run ถือว่า **Blocked** ไม่ใช่ Passed
+- หาก CI ผ่านเฉพาะ branch นี้ ก็ยังไม่ถือว่า WASM หรือ iPad ผ่านเพราะยังไม่มี integration
+- ขั้นนี้เพิ่ม core ทดลองเท่านั้น ไม่เปลี่ยน production rendering, IndexedDB หรือ release version
+
+### คำสั่งทดสอบ
+
+```bash
+node --experimental-strip-types --test tests/paper-geometry-parity.test.ts
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```

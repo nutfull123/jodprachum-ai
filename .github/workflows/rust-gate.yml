@@ -1,0 +1,39 @@
+name: Rust migration gate
+
+on:
+  push:
+    branches: ["rust/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "tests/fixtures/**"
+      - "tests/paper-geometry-parity.test.ts"
+      - "src/lib/paper-utils.ts"
+      - "src/types/notebook.ts"
+      - ".github/workflows/rust-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  paper-geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Verify TypeScript reference fixtures
+        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - name: Rust formatting
+        run: cargo +stable fmt --all -- --check
+      - name: Rust lint
+        run: cargo +stable clippy --workspace --all-targets --locked -- -D warnings
+      - name: Rust unit and parity tests
+        run: cargo +stable test --workspace --locked
