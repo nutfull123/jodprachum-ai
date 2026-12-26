@@ -16,3 +16,5 @@ pub mod centerline;
 pub mod ink_outline;
 
 pub mod eraser;
+
+pub mod eraser_drag;
