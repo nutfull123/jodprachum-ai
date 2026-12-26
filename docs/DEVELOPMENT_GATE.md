@@ -72,3 +72,9 @@ cargo test --workspace --locked
 - Port the adjusted point, pressure, distance, direction and running-length calculation, not the outline generator. Keep production TypeScript unchanged.
 - 18 new inputs must be compared to the actual locked perfect-freehand 1.2.3 package in CI (absolute tolerance 1e-9 for each number; exact output length). CI fails if reference output is missing. Include dots, two-point interpolation, duplicates, minimum size, complete stroke and negative/default pressure. Invalid inputs return an error rather than propagating NaN.
 - Generate oracle via `npm ci --ignore-scripts --no-audit --no-fund` then `node tests/generate-centerline-reference.mjs /tmp/centerline.tsv`; run `SHOOTNOTE_CENTERLINE_FIXTURES=/tmp/centerline.tsv cargo test --workspace --locked`. The existing 87 reference cases must still pass. Browser remains unchanged.
+
+- Stage 02D PASS (7d64f932c60d13ce1ccf11902de18f733be27e6f; [CI run 51972042384](https://github.com/nutfull123/jodprachum-ai/actions/runs/51972042384)): 18 live JS/Rust centerline cases plus 87 shared regression cases; fmt, Clippy, cargo test and Vercel preview passed. PR #5 merged; main deployment passed.
+
+## Stage 02E: app ink outline + SVG
+
+- 54 real-package outline fixtures, crossing the 18 centerline cases with stylus pen, simulated pressure pen and highlighter. Check vertex counts, every vertex within 1e-8, and exact serialized SVG path. Round caps and no taper, as used in production. Existing 105 reference cases must still pass. The TypeScript renderer is still authoritative until WASM/browser tests pass.
