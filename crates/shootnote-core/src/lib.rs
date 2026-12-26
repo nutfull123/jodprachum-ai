@@ -8,3 +8,5 @@ pub mod paper;
 pub mod stroke;
 
 pub mod pen_input;
+
+pub mod stroke_path;

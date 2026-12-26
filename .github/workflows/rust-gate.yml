@@ -13,6 +13,8 @@ on:
       - "tests/paper-geometry-parity.test.ts"
       - "tests/stroke-hit-parity.test.ts"
       - "tests/pen-input-parity.test.ts"
+      - "tests/stroke-path-parity.test.ts"
+      - "src/lib/stroke-path.ts"
       - "src/lib/pen-input.ts"
       - "src/lib/notebook-crdt.ts"
       - "src/components/notebook/GoodNotesCanvas.tsx"
@@ -34,7 +36,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify TypeScript reference fixtures
-        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts tests/stroke-hit-parity.test.ts tests/pen-input-parity.test.ts
+        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts tests/stroke-hit-parity.test.ts tests/pen-input-parity.test.ts tests/stroke-path-parity.test.ts
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
