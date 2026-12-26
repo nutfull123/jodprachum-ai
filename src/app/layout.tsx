@@ -9,9 +9,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "ShootNote · สมุดจดสไตล์ GoodNotes & ถอดเสียงประชุม AI",
+  title: "ShootNote · สมุดจดดิจิทัลและถอดเสียงประชุม AI",
   description:
-    "สมุดจดยาวสไตล์ GoodNotes รองรับปากกา iPad ตกแต่ง แนบรูป/คลิป ShortNote บันทึกในเครื่อง แชร์ทำร่วมกันแบบเรียลไทม์ และถอดเสียงสรุปประชุมด้วย AI",
+    "สมุดจดดิจิทัลและพื้นที่ทำงานร่วมกัน รองรับ Apple Pencil, PDF, เทมเพลตกระดาษ, เครื่องมือคณิตศาสตร์ และถอดเสียงสรุปประชุมด้วย AI",
   formatDetection: {
     telephone: false,
   },

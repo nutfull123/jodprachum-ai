@@ -1,5 +1,6 @@
 import { execSync } from "child_process";
 import path from "path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,10 @@ function resolveBuildId() {
     // Fallback below if git is unavailable
   }
 
-  return "release-2.2.0";
+  const { version } = JSON.parse(
+    readFileSync(path.join(__dirname, "package.json"), "utf8")
+  );
+  return `release-${version}`;
 }
 
 const buildId = resolveBuildId();

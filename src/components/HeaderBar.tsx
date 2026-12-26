@@ -80,7 +80,7 @@ export function HeaderBar({
                 ShootNote
               </span>
               <p className="hidden xl:block text-[11px] text-muted whitespace-nowrap">
-                GoodNotes Canvas · ShortNote · ถอดเสียง AI
+                สมุดจดดิจิทัล · ShortNote · ถอดเสียง AI
               </p>
             </div>
           </button>

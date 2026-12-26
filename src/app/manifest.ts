@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ShootNote · สมุดจด GoodNotes & ถอดเสียงประชุม AI",
+    name: "ShootNote · สมุดจดดิจิทัลและถอดเสียงประชุม AI",
     short_name: "ShootNote",
     description:
-      "สมุดจดสไตล์ GoodNotes รองรับปากกา iPad ตกแต่ง แนบภาพ/คลิป ShortNote แชร์ทำร่วมกันเรียลไทม์ พร้อมถอดเสียงประชุม AI",
+      "สมุดจดดิจิทัลและพื้นที่ทำงานร่วมกัน รองรับ Apple Pencil, PDF, เทมเพลตกระดาษ, เครื่องมือคณิตศาสตร์ และถอดเสียงสรุปประชุมด้วย AI",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -35,7 +35,7 @@ export interface PaperSizeSpec {
 
 export const PAPER_SIZES: PaperSizeSpec[] = [
   { id: "a4", label: "A4 (มาตรฐาน)", width: 1000, height: 1414 },
-  { id: "goodnotes_standard", label: "GoodNotes (ยาว)", width: 1000, height: 1600 },
+  { id: "goodnotes_standard", label: "สมุดจดมาตรฐาน (ยาว)", width: 1000, height: 1600 },
   { id: "a5", label: "A5 (พกพา)", width: 800, height: 1131 },
   { id: "b5", label: "B5 (สมุดเรียน)", width: 920, height: 1307 },
   { id: "letter", label: "Letter (อเมริกา)", width: 1000, height: 1294 },
