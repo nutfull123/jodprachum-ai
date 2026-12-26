@@ -78,3 +78,9 @@ cargo test --workspace --locked
 ## Stage 02E: app ink outline + SVG
 
 - 54 real-package outline fixtures, crossing the 18 centerline cases with stylus pen, simulated pressure pen and highlighter. Check vertex counts, every vertex within 1e-8, and exact serialized SVG path. Round caps and no taper, as used in production. Existing 105 reference cases must still pass. The TypeScript renderer is still authoritative until WASM/browser tests pass.
+
+- Stage 02E PASS (3e8d2923a6d2f9cb262971af989e0e8fa0f5422e; [CI run 51972621988](https://github.com/nutfull123/jodprachum-ai/actions/runs/51972621988)): 54 live outline/SVG cases (exact SVG), 105 previous cases, fmt/Clippy/cargo test and Vercel preview passed. PR #6 merged. Production still TypeScript.
+
+## Stage 03A: partial eraser geometry
+
+- Scope: single circle, interpolation and retained runs. 20 live reference cases against existing TypeScript `eraseStrokePartially` including no-op, full removal, two fragments, short survivor, long segment cap, pressure and radius boundaries. Match changed flag, run count, point count, coordinates and pressure within 1e-9. TS oracle also verifies immutable input, tombstone and fragment metadata. Do not move collaboration IDs or timestamps into Rust yet; multi-circle drag and merge are later stages. Require all 159 previous cases and CI gate.

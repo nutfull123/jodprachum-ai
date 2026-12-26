@@ -12,6 +12,8 @@ on:
       - "tests/fixtures/**"
       - "tests/generate-centerline-reference.mjs"
       - "tests/generate-outline-reference.mjs"
+      - "tests/generate-eraser-reference.mjs"
+      - "src/lib/eraser-utils.ts"
       - "package-lock.json"
       - "tests/paper-geometry-parity.test.ts"
       - "tests/stroke-hit-parity.test.ts"
@@ -52,6 +54,11 @@ jobs:
           reference="$RUNNER_TEMP/outline-reference.tsv"
           node --experimental-strip-types tests/generate-outline-reference.mjs "$reference"
           echo "SHOOTNOTE_OUTLINE_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate live partial eraser oracle
+        run: |
+          reference="$RUNNER_TEMP/eraser-reference.tsv"
+          node --experimental-strip-types tests/generate-eraser-reference.mjs "$reference"
+          echo "SHOOTNOTE_ERASER_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting

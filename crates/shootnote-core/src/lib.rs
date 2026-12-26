@@ -14,3 +14,5 @@ pub mod stroke_path;
 pub mod centerline;
 
 pub mod ink_outline;
+
+pub mod eraser;
