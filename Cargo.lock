@@ -5,3 +5,10 @@ version = 3
 [[package]]
 name = "shootnote-core"
 version = "0.1.0"
+
+[[package]]
+name = "shootnote-wasm"
+version = "0.1.0"
+dependencies = [
+ "shootnote-core",
+]

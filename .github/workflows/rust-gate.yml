@@ -17,6 +17,8 @@ on:
       - "tests/generate-lww-reference.mjs"
       - "tests/generate-page-merge-reference.mjs"
       - "tests/generate-history-reference.mjs"
+      - "tests/wasm-ink-parity.mjs"
+      - "scripts/build-wasm-ink.sh"
       - "src/lib/history-stack.ts"
       - "src/components/notebook/ShootNoteWorkspace.tsx"
       - "src/lib/page-merge.ts"
@@ -95,3 +97,16 @@ jobs:
         run: cargo +stable clippy --workspace --all-targets --locked -- -D warnings
       - name: Rust unit and parity tests
         run: cargo +stable test --workspace --locked
+      - name: Build pinned WASM ink adapter
+        run: bash scripts/build-wasm-ink.sh
+      - name: Verify actual WASM against live SVG reference
+        run: node tests/wasm-ink-parity.mjs target/wasm32-unknown-unknown/release/shootnote_wasm.wasm "$SHOOTNOTE_OUTLINE_FIXTURES"
+      - name: Publish tested WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shootnote-ink-wasm
+          path: target/wasm32-unknown-unknown/release/shootnote_wasm.wasm
+          if-no-files-found: error
+      - name: Record artifact digest and chunked encoding for review
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const b=readFileSync("target/wasm32-unknown-unknown/release/shootnote_wasm.wasm"); console.log("WASM_SHA256="+createHash("sha256").update(b).digest("hex")); const s=b.toString("base64"); for(let i=0;i<s.length;i+=4000) console.log("WASM_CHUNK="+s.slice(i,i+4000));'
