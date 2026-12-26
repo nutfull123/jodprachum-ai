@@ -59,3 +59,8 @@ cargo test --workspace --locked
 - Stage 02A PASS (3c0acf0fb1bbeb9c42a86b9dc7067296e62f1488; [CI run 51969892983](https://github.com/nutfull123/jodprachum-ai/actions/runs/51969892983)): TypeScript 42/42, Rust fmt/Clippy/cargo test and Vercel preview passed; PR #2 merged.
 - Stage 02B acceptance: 30 new shared cases (12 pressure, 12 sample spacing, 6 renderer options); TypeScript tests compare extracted helpers to the expressions in the previous UI. Rust boundary safety tests reject nonfinite coordinates. Existing 42 cases must still pass.
 - Refactor only the TypeScript input policy and perfect-freehand options using equivalent helpers. The web still renders via perfect-freehand. The Rust outline/path engine and actual Apple Pencil/WASM integration remain separate. Preserve stored stroke points and existing IDs.
+
+## Stage 02C: Vector outline path serialization
+
+- Stage 02B PASS (b57b3fdc75383775c44dcde27dfd8cf7886eb7d1; [CI run 51970551698](https://github.com/nutfull123/jodprachum-ai/actions/runs/51970551698)): 72/72 TypeScript cases, Rust fmt/Clippy/cargo test and Vercel preview passed. PR #3 merged.
+- Stage 02C: serialize existing outline points into matching closed SVG quadratic path commands M/Q/Z, including single-dot, duplicates, negative zero, decimal midpoint and rounding. 15 shared fixtures generated from the original TypeScript function; Rust rejects nonfinite or unsupported coordinate magnitude. All previous 72 cases must still pass. This does not port the perfect-freehand outline algorithm or enable WASM yet.
