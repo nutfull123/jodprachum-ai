@@ -10,6 +10,8 @@ import { ensureNotebookPages, strokePointsToSvgPath } from "./notebook-crdt";
 import { resolvePageDimensions } from "./paper-utils";
 import { getShapeSvgPath } from "./shape-svg";
 import { getMediaBlob } from "./storage";
+import { getRasterDimensions, HIGH_QUALITY_SCALE } from "./export-quality";
+import { buildRasterPdf, type RasterPdfPage } from "./raster-pdf";
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -293,21 +295,13 @@ async function resolvePageBackgroundUrl(
   return null;
 }
 
-export async function renderNotebookPageToCanvas(
-  notebook: ShootNotebook,
+async function renderPageBackground(
+  ctx: CanvasRenderingContext2D,
   page: NotebookPage,
-  pageIndex: number,
+  width: number,
+  height: number,
   customTemplates?: CustomPaperTemplate[]
-): Promise<HTMLCanvasElement> {
-  const { width, height } = resolvePageDimensions(page);
-  const dark = isDarkPaperTemplate(page.paperTemplate);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
-
+): Promise<void> {
   drawTemplateBackground(ctx, page.paperTemplate, width, height);
 
   const bgAsset = await resolvePageBackgroundUrl(page, customTemplates);
@@ -321,6 +315,35 @@ export async function renderNotebookPageToCanvas(
       if (bgAsset.revoke) URL.revokeObjectURL(bgAsset.src);
     }
   }
+
+}
+
+function setupRenderCanvas(width: number, height: number, scale: number) {
+  const pixels = getRasterDimensions(width, height, scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is unavailable");
+  ctx.setTransform(pixels.width / width, 0, 0, pixels.height / height, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  return { canvas, ctx };
+}
+
+export async function renderNotebookPageToCanvas(
+  notebook: ShootNotebook,
+  page: NotebookPage,
+  pageIndex: number,
+  customTemplates?: CustomPaperTemplate[],
+  scale = 1
+): Promise<HTMLCanvasElement> {
+  const { width, height } = resolvePageDimensions(page);
+  const dark = isDarkPaperTemplate(page.paperTemplate);
+  const { canvas, ctx } = setupRenderCanvas(width, height, scale);
+  // Wait for Thai fonts before measuring and painting text.
+  if (document.fonts) await document.fonts.ready;
+  await renderPageBackground(ctx, page, width, height, customTemplates);
 
   const pageItems = notebook.items
     .filter(
@@ -352,95 +375,41 @@ export async function renderNotebookPageToCanvas(
   return canvas;
 }
 
-function base64ToUint8(base64: string): Uint8Array {
-  const bin = atob(base64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) {
-    bytes[i] = bin.charCodeAt(i);
+async function encodePdfPage(canvas: HTMLCanvasElement): Promise<{image: Blob; filter: RasterPdfPage["filter"]}> {
+  // Lossless RGB/Deflate preserves fine handwriting and paper grids without JPEG artifacts.
+  // Process strips, rather than allocating one full-page RGB buffer.
+  const ctx = canvas.getContext("2d");
+  if (ctx && typeof CompressionStream !== "undefined") {
+    try {
+      let y = 0;
+      const rgb = new ReadableStream<Uint8Array<ArrayBuffer>>({
+        pull(controller) {
+          if (y >= canvas.height) {
+            controller.close();
+            return;
+          }
+          const rows = Math.min(32, canvas.height - y);
+          const rgba = ctx.getImageData(0, y, canvas.width, rows).data;
+          const bytes = new Uint8Array(canvas.width * rows * 3);
+          for (let src = 0, dst = 0; src < rgba.length; src += 4) {
+            bytes[dst++] = rgba[src];
+            bytes[dst++] = rgba[src + 1];
+            bytes[dst++] = rgba[src + 2];
+          }
+          y += rows;
+          controller.enqueue(bytes);
+        },
+      });
+      const image = await new Response(rgb.pipeThrough(new CompressionStream("deflate"))).blob();
+      return { image, filter: "FlateDecode" };
+    } catch {
+      // Older browsers / memory limits: still use high-resolution, high-quality JPEG.
+    }
   }
-  return bytes;
-}
-
-function buildMultiPagePdfBlob(
-  pages: Array<{ jpegBytes: Uint8Array; widthPx: number; heightPx: number }>
-): Blob {
-  const encoder = new TextEncoder();
-  const chunks: Uint8Array[] = [];
-  const offsets: number[] = [0]; // 1-based object table
-  let byteOffset = 0;
-
-  const pushBytes = (bytes: Uint8Array) => {
-    chunks.push(bytes);
-    byteOffset += bytes.length;
-  };
-  const pushStr = (str: string) => pushBytes(encoder.encode(str));
-
-  pushStr("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
-
-  const startObj = (objNum: number) => {
-    offsets[objNum] = byteOffset;
-    pushStr(`${objNum} 0 obj\n`);
-  };
-
-  // Obj 1: Catalog, Obj 2: Pages
-  const pageCount = pages.length;
-  const firstPageObj = 3;
-  const pageObjNums: number[] = [];
-  for (let i = 0; i < pageCount; i += 1) {
-    pageObjNums.push(firstPageObj + i * 3);
-  }
-
-  startObj(1);
-  pushStr("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-  startObj(2);
-  pushStr(
-    `<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageCount} >>\nendobj\n`
+  const image = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PDF image encoding failed")), "image/jpeg", 0.98)
   );
-
-  for (let i = 0; i < pageCount; i += 1) {
-    const pg = pages[i];
-    const wPt = Number((pg.widthPx * 0.75).toFixed(2));
-    const hPt = Number((pg.heightPx * 0.75).toFixed(2));
-    const pageObj = firstPageObj + i * 3;
-    const contentObj = pageObj + 1;
-    const imgObj = pageObj + 2;
-
-    startObj(pageObj);
-    pushStr(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`
-    );
-
-    const streamCmd = `q\n${wPt} 0 0 ${hPt} 0 0 cm\n/Im0 Do\nQ\n`;
-    startObj(contentObj);
-    pushStr(`<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream\nendobj\n`);
-
-    startObj(imgObj);
-    pushStr(
-      `<< /Type /XObject /Subtype /Image /Width ${pg.widthPx} /Height ${pg.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpegBytes.length} >>\nstream\n`
-    );
-    pushBytes(pg.jpegBytes);
-    pushStr("\nendstream\nendobj\n");
-  }
-
-  const xrefOffset = byteOffset;
-  const totalObjects = 2 + pageCount * 3;
-  pushStr(`xref\n0 ${totalObjects + 1}\n0000000000 65535 f \n`);
-  for (let n = 1; n <= totalObjects; n += 1) {
-    const pos = String(offsets[n] || 0).padStart(10, "0");
-    pushStr(`${pos} 00000 n \n`);
-  }
-  pushStr(
-    `trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
-  );
-
-  const combined = new Uint8Array(byteOffset);
-  let cursor = 0;
-  for (const part of chunks) {
-    combined.set(part, cursor);
-    cursor += part.length;
-  }
-  return new Blob([combined], { type: "application/pdf" });
+  return { image, filter: "DCTDecode" };
 }
 
 export async function exportNotebookToPdf(
@@ -449,29 +418,20 @@ export async function exportNotebookToPdf(
   fileName?: string
 ): Promise<void> {
   const pages = ensureNotebookPages(notebook);
-  const rendered: Array<{
-    jpegBytes: Uint8Array;
-    widthPx: number;
-    heightPx: number;
-  }> = [];
-
+  const rendered: RasterPdfPage[] = [];
   for (let i = 0; i < pages.length; i += 1) {
-    const canvas = await renderNotebookPageToCanvas(
-      notebook,
-      pages[i],
-      i,
-      customTemplates
-    );
-    const jpegUrl = canvas.toDataURL("image/jpeg", 0.92);
-    const base64 = jpegUrl.split(",")[1] || "";
-    rendered.push({
-      jpegBytes: base64ToUint8(base64),
-      widthPx: canvas.width,
-      heightPx: canvas.height,
-    });
+    const { width, height } = resolvePageDimensions(pages[i]);
+    const canvas = await renderNotebookPageToCanvas(notebook, pages[i], i, customTemplates, HIGH_QUALITY_SCALE);
+    try {
+      const encoded = await encodePdfPage(canvas);
+      rendered.push({ ...encoded, widthPx: canvas.width, heightPx: canvas.height, logicalWidth: width, logicalHeight: height });
+    } finally {
+      // Release backing pixels before rendering the next page, particularly on iPad.
+      canvas.width = 1;
+      canvas.height = 1;
+    }
   }
-
-  const blob = buildMultiPagePdfBlob(rendered);
+  const blob = buildRasterPdf(rendered);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -523,21 +483,14 @@ export async function exportNotebookToPptx(
           : "FFFFFF",
     };
 
-    const bgAsset = await resolvePageBackgroundUrl(page, customTemplates);
-    if (bgAsset) {
-      try {
-        if (bgAsset.src.startsWith("data:")) {
-          slide.addImage({
-            data: bgAsset.src,
-            x: 0,
-            y: 0,
-            w: slideW,
-            h: slideH,
-          });
-        }
-      } finally {
-        if (bgAsset.revoke) URL.revokeObjectURL(bgAsset.src);
-      }
+    // Keep grid/ruled paper and imported PDF backgrounds visible in PowerPoint.
+    const { canvas: bgCanvas, ctx: bgCtx } = setupRenderCanvas(vW, vH, HIGH_QUALITY_SCALE);
+    try {
+      await renderPageBackground(bgCtx, page, vW, vH, customTemplates);
+      slide.addImage({ data: bgCanvas.toDataURL("image/png"), x: 0, y: 0, w: slideW, h: slideH });
+    } finally {
+      bgCanvas.width = 1;
+      bgCanvas.height = 1;
     }
 
     const pageItems = notebook.items
@@ -642,10 +595,7 @@ export async function exportNotebookToPptx(
       (st) => !st.deleted && (st.pageId === page.id || (!st.pageId && idx === 0))
     );
     if (pageStrokes.length > 0) {
-      const inkCanvas = document.createElement("canvas");
-      inkCanvas.width = vW;
-      inkCanvas.height = vH;
-      const ictx = inkCanvas.getContext("2d");
+      const { canvas: inkCanvas, ctx: ictx } = setupRenderCanvas(vW, vH, HIGH_QUALITY_SCALE);
       if (ictx) {
         for (const s of pageStrokes) {
           const pathStr = strokePointsToSvgPath(s.points, {
@@ -668,6 +618,8 @@ export async function exportNotebookToPptx(
           h: slideH,
         });
       }
+      inkCanvas.width = 1;
+      inkCanvas.height = 1;
     }
   }
 

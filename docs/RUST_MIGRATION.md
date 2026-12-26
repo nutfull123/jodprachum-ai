@@ -1,0 +1,23 @@
+# แผนย้าย ShootNote ไป Rust (ข้อเสนอ ยังไม่เริ่มเปลี่ยนสถาปัตยกรรม)
+
+เป้าหมายคือให้สมุดจดและระบบส่งออกมีแกนประมวลผลที่ทดสอบแยกได้ รองรับ iPad, offline-first และสมุดเดิม โดยไม่รื้อ UI และระบบจัดเก็บพร้อมกัน
+
+## สถาปัตยกรรมเป้าหมาย
+
+- **`shootnote-core` (Rust)**: domain model ของสมุด หน้า เส้นปากกา รูปทรง การลบ การจัดลำดับ และฟังก์ชัน merge ที่ตรวจสอบแบบ deterministic
+- **`shootnote-wasm` (Rust + wasm-bindgen)**: เชื่อม core เข้ากับเว็บ และทำงานหนักใน Web Worker ตามความเหมาะสม
+- **`shootnote-render` (Rust)**: วางแผน export เป็น vector PDF สำหรับเส้นปากกา รูปทรงและลายกระดาษ รวมถึงรักษาหน้า PDF ต้นฉบับเท่าที่ทำได้; แยกการฝังฟอนต์และการจัดวางภาษาไทย
+- **`shootnote-api` (Rust + Axum)**: API, การตรวจสอบสิทธิ์ห้องและไฟล์, WebSocket, Gemini ผ่านเซิร์ฟเวอร์; เลือก hosting ที่รองรับข้อกำหนดด้าน WebSocket และไฟล์
+- **Frontend**: เก็บ React/Next.js ชั่วคราวสำหรับ UI, Pointer Events, Apple Pencil, PWA และ IndexedDB; หากต้องการ Rust ทั้ง codebase ให้ทดลอง Leptos แยกต่างหากก่อนตัดสินใจ
+- **Storage**: คงชื่อ IndexedDB และรูปแบบไฟล์สำรองเดิมผ่าน migration adapter; บันทึกในเครื่องก่อนแล้วจึง sync; บน server ใช้ storage ที่มีการตรวจสิทธิ์แทน broker/Blob สาธารณะ
+
+## ขั้นตอนและเงื่อนไขก่อนเปิดใช้
+
+1. สร้าง Cargo workspace ใน branch ทดลองและกำหนดสัญญาข้อมูลร่วมกับ TypeScript; เพิ่ม fixtures จากสมุดหลายหน้า, รูป, PDF และการลบ
+2. ย้าย pure functions ได้แก่ geometry, stroke path, hit testing, eraser และ merge ทีละส่วน; เปรียบเทียบผลกับโค้ดเดิม ก่อนเปลี่ยนเส้นทางจริง
+3. สร้าง vector PDF prototype และทดสอบเส้นที่แรงกดต่างกัน, opacity, ขนาดกระดาษ, ฟอนต์ไทย, ภาพแนบและ PDF ต้นฉบับ; ตรวจสอบไฟล์บน iPad
+4. ย้าย cloud API/sync ไป Rust พร้อม authentication, room authorization, offline/conflict tests และสำรองข้อมูล; อย่าเปลี่ยน namespace หรือ schema ของข้อมูลเดิมโดยไม่มี migration
+5. ประเมิน Rust frontend (Leptos) ด้วย prototype ทดสอบ Apple Pencil, pinch zoom, PWA/iPad Safari และโฟลเดอร์สมุด; ย้ายทีละหน้าถ้าผ่านเกณฑ์
+6. เปิดใช้แบบ opt-in, มีทางกลับไปใช้ engine เดิม และวัดเวลาในการ export, ขนาดไฟล์, peak memory, latency การเขียน และความถูกต้องของการ sync ก่อน cutover
+
+Rust ไม่รับประกันความคมชัดหรือความเร็วเอง: ต้องเลือก vector export, รักษาทรัพยากรต้นฉบับ, จัดการ memory และวัดผลบน iPad จริง การเขียนเว็บยังต้องเชื่อม Browser API ผ่าน WebAssembly/JavaScript และความสามารถของระบบปฏิบัติการ

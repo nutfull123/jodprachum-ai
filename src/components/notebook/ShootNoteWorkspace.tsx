@@ -83,6 +83,7 @@ import {
 } from "../../lib/storage";
 import { downloadTextFile } from "../../lib/export-utils";
 import { normalizeImportTitle } from "../../lib/file-names";
+import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
 import { CustomTemplateModal } from "./CustomTemplateModal";
 import { GoodNotesCanvas } from "./GoodNotesCanvas";
@@ -1079,14 +1080,18 @@ export function ShootNoteWorkspace({
       action: "ส่งออก",
     });
     if (!fileName) return;
-    const canvas = await renderNotebookPageToCanvas(
-      activeNotebook,
-      activePage,
-      activePageIndex,
-      customTemplates
-    );
-    canvas.toBlob((blob) => {
-      if (!blob) return;
+    try {
+      const canvas = await renderNotebookPageToCanvas(
+        activeNotebook,
+        activePage,
+        activePageIndex,
+        customTemplates,
+        HIGH_QUALITY_SCALE
+      );
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      canvas.width = 1;
+      canvas.height = 1;
+      if (!blob) throw new Error("PNG encoding failed");
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1095,7 +1100,10 @@ export function ShootNoteWorkspace({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, "image/png");
+      showNotice("ส่งออก PNG ความละเอียดสูงแล้ว");
+    } catch {
+      showNotice("ส่งออก PNG ไม่สำเร็จ");
+    }
   };
 
   const handleExportPdf = async () => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "shootnote-shell-v330";
+const CACHE_NAME = "shootnote-shell-v340";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());

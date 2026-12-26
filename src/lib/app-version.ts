@@ -1,6 +1,8 @@
-export const APP_RELEASE_VERSION = "3.3.0";
+export const APP_RELEASE_VERSION = "3.4.0";
 
 export const APP_UPDATE_HIGHLIGHTS: string[] = [
+  "ส่งออก PDF, PNG และ PowerPoint คมชัดขึ้นด้วยการวาดความละเอียดสูง พร้อม PDF แบบ lossless ในเบราว์เซอร์ที่รองรับ",
+  "นำเข้า PDF แบบ PNG ความละเอียดสูง และรักษาลายกระดาษเมื่อส่งออก PowerPoint",
   "ตั้งชื่อไฟล์ PDF, PNG, PowerPoint และไฟล์สำรองก่อนส่งออกได้ พร้อมตั้งชื่อสมุดหรือเอกสารก่อนนำเข้า",
   "ส่งออกสรุปประชุม CSV และ Markdown โดยกำหนดชื่อไฟล์ได้",
   "นำเข้าไฟล์ PDF มาเขียนโน้ตทับได้ทันที พร้อมส่งออกทุกหน้าเป็น PDF คมชัด",
