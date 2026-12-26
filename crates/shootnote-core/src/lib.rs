@@ -4,3 +4,5 @@
 //! This crate is not wired into the web app until its parity and browser gates pass.
 
 pub mod paper;
+
+pub mod stroke;

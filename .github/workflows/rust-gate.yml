@@ -11,6 +11,8 @@ on:
       - "crates/**"
       - "tests/fixtures/**"
       - "tests/paper-geometry-parity.test.ts"
+      - "tests/stroke-hit-parity.test.ts"
+      - "src/lib/media-utils.ts"
       - "src/lib/paper-utils.ts"
       - "src/types/notebook.ts"
       - ".github/workflows/rust-gate.yml"
@@ -19,7 +21,7 @@ permissions:
   contents: read
 
 jobs:
-  paper-geometry:
+  core-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify TypeScript reference fixtures
-        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts
+        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts tests/stroke-hit-parity.test.ts
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
