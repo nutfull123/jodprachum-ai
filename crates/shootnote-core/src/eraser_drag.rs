@@ -13,8 +13,14 @@ pub struct DragStroke {
 
 #[derive(Debug, PartialEq)]
 pub enum DragEntry {
-    Original { source: usize, deleted: bool },
-    Fragment { source: usize, points: Vec<StrokePoint> },
+    Original {
+        source: usize,
+        deleted: bool,
+    },
+    Fragment {
+        source: usize,
+        points: Vec<StrokePoint>,
+    },
 }
 
 #[derive(Debug, PartialEq)]
