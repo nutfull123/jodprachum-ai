@@ -33,8 +33,8 @@ fn matches_live_outline_and_svg() {
             "highlighter" => InkTool::Highlighter,
             _ => panic!("unknown tool"),
         };
-        let outline = ink_outline(&raw, fields[1].parse().unwrap(), tool, fields[3] == "true")
-            .unwrap();
+        let outline =
+            ink_outline(&raw, fields[1].parse().unwrap(), tool, fields[3] == "true").unwrap();
         let target: Vec<Vec<f64>> = if fields[5] == "-" {
             Vec::new()
         } else {

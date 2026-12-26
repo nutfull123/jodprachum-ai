@@ -89,11 +89,7 @@ pub fn ink_outline(
         first_radius.get_or_insert(radius);
         radius = radius.max(0.01);
         let next = points.get(i + 1).map_or(p.direction, |p| p.direction);
-        let next_dot = if is_last {
-            1.0
-        } else {
-            dot(p.direction, next)
-        };
+        let next_dot = if is_last { 1.0 } else { dot(p.direction, next) };
         let next_sharp = next_dot < 0.0;
         if (dot(p.direction, prev_vector) < 0.0 && !prev_sharp) || next_sharp {
             let offset = scale(perpendicular(prev_vector), radius);
@@ -136,7 +132,10 @@ pub fn ink_outline(
         let start = add(
             first.position,
             scale(
-                norm(perpendicular(sub(first.position, add(first.position, [1.0, 1.0])))),
+                norm(perpendicular(sub(
+                    first.position,
+                    add(first.position, [1.0, 1.0]),
+                ))),
                 -dot_radius,
             ),
         );
@@ -149,7 +148,10 @@ pub fn ink_outline(
         return Ok(outline);
     }
     let start_right = right[0];
-    let end_start = add(last.position, scale(perpendicular(scale(last.direction, -1.0)), radius));
+    let end_start = add(
+        last.position,
+        scale(perpendicular(scale(last.direction, -1.0)), radius),
+    );
     let mut t = 1.0 / 29.0;
     while t < 1.0 {
         left.push(rotate(end_start, last.position, FIXED_PI * 3.0 * t));
