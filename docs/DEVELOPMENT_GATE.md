@@ -106,3 +106,8 @@ cargo test --workspace --locked
 
 ## Stage 03E: undo/redo snapshot ordering
 - 12 live traces including bounds, 25-entry history, switching notebooks, empty active state, redo invalidation and edits without history. TS helper retains the existing array operations. Rust generic snapshot history does not alter sync timestamps or persistence. Compare every transition; require 225 previous cases. iPad and cross-device conflict behavior still not verified.
+
+- Stage 03E PASS (4fedf103242c3695718937ad95ab67803aa63aa2; [CI run 51975055382](https://github.com/nutfull123/jodprachum-ai/actions/runs/51975055382)): 12 undo/redo traces + 225 prior cases, fmt/Clippy/test and Vercel preview passed. PR #11 merged.
+
+## Stage 04A: compiled WebAssembly ink bridge
+- Build an app-specific scalar-only ABI using pinned rustc 1.101.0 and no third-party crate. Validate invalid inputs, poison partial failed buffer, explicit reset, ABI version and path bounds. Actual WASM is instantiated by Node and compared byte-for-byte against 54 live TS SVG fixtures. Require all 237 previous cases. Publish tested artifact and SHA-256. Avoid production activation until the browser adapter and feature flag are validated. No iPad test yet.
