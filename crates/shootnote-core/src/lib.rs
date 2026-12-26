@@ -20,3 +20,5 @@ pub mod eraser;
 pub mod eraser_drag;
 
 pub mod lww;
+
+pub mod page_merge;

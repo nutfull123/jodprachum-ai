@@ -96,3 +96,8 @@ cargo test --workspace --locked
 ## Stage 03C: last-writer-wins stroke/item selection
 
 - Extract the unchanged TS mergeByIdLWW function; compare 16 live cases for insertion order, duplicate IDs, equal/older/newer timestamps, tombstones and Unicode IDs. Rust returns source indexes to preserve all original payload fields, rejects nonfinite timestamps, and deliberately retains the legacy remote-wins-on-tie behavior (including tie resurrection). Do not claim convergence or change conflict policy in this parity stage. Require 193 prior cases; page-specific merge and undo still separate. No storage-schema change.
+
+- Stage 03C PASS (5c6273cfd0e189e38010c1aa3d289ff6f36808d9; [CI run 51973900375](https://github.com/nutfull123/jodprachum-ai/actions/runs/51973900375)): 16 LWW cases + 193 previous cases, fmt/Clippy/test and Vercel passed. PR #9 merged, main deployment successful.
+
+## Stage 03D: page-specific merge
+- Extract unchanged TS page merge and comparator. Rust compares selected payload tag and all geometry/optional fields for 16 live cases: rotation, size changes, defaults, missing assets, timestamps and duplicates. Browser retains locale-sensitive sorting; no schema change. Require 209 previous cases.
