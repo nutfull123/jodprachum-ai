@@ -1,0 +1,17 @@
+# name	local (id,time,deleted;...)	remote
+empty	-	-
+local_only	a,10,false;b,20,false	-
+remote_only	-	a,10,false;b,20,true
+disjoint	a,10,false;b,20,false	c,20,false;d,40,false
+remote_newer	a,10,false	a,20,true
+local_newer	a,20,true	a,10,false
+tie_remote	a,10,false	a,10,true
+tie_resurrect	a,10,true	a,10,false
+preserve_order	z,10,false;a,10,false;b,10,false	b,20,true;z,20,false;c,20,false
+local_duplicate	a,20,true;b,10,false;a,1,false	-
+remote_duplicate	-	a,20,true;a,10,false
+remote_duplicate_tie	a,10,false	a,10,true;a,10,false
+remote_duplicate_newer	a,10,false	a,15,true;a,20,false
+mixed	z,15,true;a,20,false;b,5,true	b,4,false;a,25,true;x,20,false;z,15,false
+zero_negative	a,0,false;b,-1,true	a,-1,true;b,0,false
+unicode	ภาษาไทย,10,false;笔记,20,true	ภาษาไทย,20,true;笔记,10,false

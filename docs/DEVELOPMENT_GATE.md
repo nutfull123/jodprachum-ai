@@ -90,3 +90,9 @@ cargo test --workspace --locked
 ## Stage 03B: ordered drag eraser plan
 
 - 14 live fixtures from the real TypeScript `applyPartialEraseAlongSegment`: page isolation, legacy first-page strokes, already deleted strokes, crossing/multiple strokes, long drags, tap and reverse. Compare original index/deletion, ordered fragments, coordinates/pressure within 1e-8, tombstone indexes and changed flag. Actual random fragment IDs and timestamps remain browser responsibility; the Rust plan deliberately returns source indexes instead. Require existing 179 cases. No production or schema change.
+
+- Stage 03B PASS (c55fee5b4ad94d9394e86619989caa5da5966e71; [CI run 51973564950](https://github.com/nutfull123/jodprachum-ai/actions/runs/51973564950)): 14 drag eraser cases, 179 previous cases, fmt/Clippy/cargo test and Vercel preview passed. PR #8 merged.
+
+## Stage 03C: last-writer-wins stroke/item selection
+
+- Extract the unchanged TS mergeByIdLWW function; compare 16 live cases for insertion order, duplicate IDs, equal/older/newer timestamps, tombstones and Unicode IDs. Rust returns source indexes to preserve all original payload fields, rejects nonfinite timestamps, and deliberately retains the legacy remote-wins-on-tie behavior (including tie resurrection). Do not claim convergence or change conflict policy in this parity stage. Require 193 prior cases; page-specific merge and undo still separate. No storage-schema change.
