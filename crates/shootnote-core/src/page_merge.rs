@@ -32,8 +32,14 @@ fn merge_pair(existing: &PageVersion, incoming: &PageVersion) -> PageVersion {
     };
     let same_geometry = existing.orientation.as_deref().unwrap_or("portrait")
         == incoming.orientation.as_deref().unwrap_or("portrait")
-        && existing.paper_size.as_deref().unwrap_or("goodnotes_standard")
-            == incoming.paper_size.as_deref().unwrap_or("goodnotes_standard");
+        && existing
+            .paper_size
+            .as_deref()
+            .unwrap_or("goodnotes_standard")
+            == incoming
+                .paper_size
+                .as_deref()
+                .unwrap_or("goodnotes_standard");
     let mut result = winner.clone();
     result.width = winner.width.or(existing.width);
     result.height = Some(if same_geometry {
@@ -49,7 +55,10 @@ fn merge_pair(existing: &PageVersion, incoming: &PageVersion) -> PageVersion {
         .paper_size
         .clone()
         .or_else(|| existing.paper_size.clone());
-    result.template = winner.template.clone().or_else(|| existing.template.clone());
+    result.template = winner
+        .template
+        .clone()
+        .or_else(|| existing.template.clone());
     result.background = winner
         .background
         .clone()
