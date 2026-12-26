@@ -18,6 +18,11 @@ on:
       - "tests/generate-page-merge-reference.mjs"
       - "tests/generate-history-reference.mjs"
       - "tests/wasm-ink-parity.mjs"
+      - "tests/wasm-web-adapter.mjs"
+      - "tests/browser-ink-smoke.mjs"
+      - "public/wasm/**"
+      - "src/lib/rust-ink.ts"
+      - "src/app/page.tsx"
       - "scripts/build-wasm-ink.sh"
       - "src/lib/history-stack.ts"
       - "src/components/notebook/ShootNoteWorkspace.tsx"
@@ -43,8 +48,8 @@ permissions:
 
 jobs:
   core-parity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -107,6 +112,23 @@ jobs:
           name: shootnote-ink-wasm
           path: target/wasm32-unknown-unknown/release/shootnote_wasm.wasm
           if-no-files-found: error
-      - name: Record artifact digest and chunked encoding for review
+      - name: Verify web adapter and checked-in WASM
+        run: node --experimental-strip-types tests/wasm-web-adapter.mjs target/wasm32-unknown-unknown/release/shootnote_wasm.wasm "$SHOOTNOTE_OUTLINE_FIXTURES"
+      - name: Install pinned Chromium test harness
         run: |
-          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const b=readFileSync("target/wasm32-unknown-unknown/release/shootnote_wasm.wasm"); console.log("WASM_SHA256="+createHash("sha256").update(b).digest("hex")); const s=b.toString("base64"); for(let i=0;i<s.length;i+=4000) console.log("WASM_CHUNK="+s.slice(i,i+4000));'
+          npm install --prefix "$RUNNER_TEMP/browser-harness" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          node "$RUNNER_TEMP/browser-harness/node_modules/playwright/cli.js" install chromium
+          echo "PLAYWRIGHT_REQUIRE_PATH=$RUNNER_TEMP/browser-harness/package.json" >> "$GITHUB_ENV"
+      - name: Build production app for browser smoke
+        timeout-minutes: 5
+        run: npm run build
+      - name: Browser integration smoke test
+        timeout-minutes: 5
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/next-smoke.log"' EXIT
+          ready=0
+          for i in $(seq 1 20); do if curl --max-time 5 -fsS http://127.0.0.1:3010/ >/dev/null; then ready=1; break; fi; sleep 2; done
+          test "$ready" = 1
+          node tests/browser-ink-smoke.mjs
