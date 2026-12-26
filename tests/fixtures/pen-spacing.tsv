@@ -1,0 +1,13 @@
+case	last_x	last_y	x	y	expected
+first-point	-	-	0	0	1
+same	0	0	0	0	0
+below	0	0	1.19	0	0
+at-cutoff	0	0	1.2	0	1
+above	0	0	1.21	0	1
+negative	-2	-2	-3.2	-2	1
+diagonal-below	0	0	0.8	0.8	0
+diagonal-above	0	0	0.9	0.9	1
+far	3400	1300	3450	1300	1
+y-only	10	10	10	11	0
+pressure-independent	1	2	1	2	0
+negative-move	1	1	-0.3	1	1

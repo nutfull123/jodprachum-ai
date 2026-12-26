@@ -1,0 +1,7 @@
+case	size	tool	stylus	thinning	smoothing	streamline	simulate
+pen-stylus	4	pen	1	0.55	0.55	0.45	0
+pen-finger	4	pen	0	0.55	0.55	0.45	1
+highlighter-stylus	20	highlighter	1	0.1	0.55	0.45	0
+highlighter-finger	20	highlighter	0	0.1	0.55	0.45	0
+fractional-size	1.5	pen	1	0.55	0.55	0.45	0
+wide-marker	80	highlighter	0	0.1	0.55	0.45	0

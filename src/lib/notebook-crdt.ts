@@ -1,4 +1,5 @@
 import { getStroke } from "perfect-freehand";
+import { getInkRenderOptions } from "./pen-input.ts";
 import type { SavedMeeting } from "../types/meeting";
 import {
   SLIDE_HEIGHT,
@@ -489,14 +490,10 @@ export function strokePointsToSvgPath(
 ): string {
   if (!points || points.length === 0) return "";
 
-  const isHighlighter = options.tool === "highlighter";
-  const outline = getStroke(points, {
-    size: options.size,
-    thinning: isHighlighter ? 0.1 : 0.55,
-    smoothing: 0.55,
-    streamline: 0.45,
-    simulatePressure: !options.isStylus && !isHighlighter,
-  });
+  const outline = getStroke(
+    points,
+    getInkRenderOptions(options.size, options.tool, options.isStylus)
+  );
 
   return getSvgPathFromStroke(outline);
 }
