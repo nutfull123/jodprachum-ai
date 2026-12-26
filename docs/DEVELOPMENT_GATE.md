@@ -84,3 +84,9 @@ cargo test --workspace --locked
 ## Stage 03A: partial eraser geometry
 
 - Scope: single circle, interpolation and retained runs. 20 live reference cases against existing TypeScript `eraseStrokePartially` including no-op, full removal, two fragments, short survivor, long segment cap, pressure and radius boundaries. Match changed flag, run count, point count, coordinates and pressure within 1e-9. TS oracle also verifies immutable input, tombstone and fragment metadata. Do not move collaboration IDs or timestamps into Rust yet; multi-circle drag and merge are later stages. Require all 159 previous cases and CI gate.
+
+- Stage 03A PASS (0eb75e51458e5e1e51a191080b829180bf233835; [CI run 51973029828](https://github.com/nutfull123/jodprachum-ai/actions/runs/51973029828)): 20 circle eraser cases, 159 prior cases, fmt/Clippy/cargo test and Vercel preview passed. PR #7 merged.
+
+## Stage 03B: ordered drag eraser plan
+
+- 14 live fixtures from the real TypeScript `applyPartialEraseAlongSegment`: page isolation, legacy first-page strokes, already deleted strokes, crossing/multiple strokes, long drags, tap and reverse. Compare original index/deletion, ordered fragments, coordinates/pressure within 1e-8, tombstone indexes and changed flag. Actual random fragment IDs and timestamps remain browser responsibility; the Rust plan deliberately returns source indexes instead. Require existing 179 cases. No production or schema change.

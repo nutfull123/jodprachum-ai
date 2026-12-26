@@ -1,0 +1,15 @@
+# name	page	first	x0,y0,x1,y1	radius	page,size,deleted:points|...
+empty	p1	true	0,0,20,0	4	-
+miss	p1	true	0,30,100,30	4	p1,4,false:0,0,0.1;100,0,0.9
+center	p1	true	40,0,60,0	7	p1,4,false:0,0,0.1;100,0,0.9
+tap	p1	true	50,0,50,0	8	p1,4,false:0,0,0.2;100,0,0.8
+full	p1	true	0,0,100,0	15	p1,4,false:0,0,0.2;100,0,0.8
+other_page	p1	true	50,0,50,0	8	p2,4,false:0,0,0.2;100,0,0.8
+legacy_first	p1	true	50,0,50,0	8	-,4,false:0,0,0.2;100,0,0.8
+legacy_not_first	p2	false	50,0,50,0	8	-,4,false:0,0,0.2;100,0,0.8
+empty_page_legacy	p1	true	50,0,50,0	8	,4,false:0,0,0.2;100,0,0.8
+already_deleted	p1	true	50,0,50,0	8	p1,4,true:0,0,0.2;100,0,0.8
+crossing	p1	true	50,-30,50,30	8	p1,4,false:0,0,0.1;100,0,0.9|p1,12,false:0,20,0.4;100,20,0.6|p2,4,false:0,0,0.2;100,0,0.8
+mixed_order	p2	false	30,0,70,0	6	p2,4,false:0,0,0.2;100,0,0.8|p1,4,false:0,0,0.2;100,0,0.8|p2,4,true:0,0,0.2;100,0,0.8|p2,4,false:0,0,0.1;100,0,0.9
+long_drag	p1	true	0,0,1200,0	8	p1,4,false:0,0,0.2;1200,0,0.8
+reverse	p1	true	60,0,40,0	7	p1,4,false:0,0,0.1;100,0,0.9
