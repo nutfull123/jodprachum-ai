@@ -116,3 +116,10 @@ cargo test --workspace --locked
 
 ## Stage 04B: opt-in web integration
 - TypeScript default, URL `?ink-engine=rust` activates on a full page load. Failure to load, checksum mismatch, unsupported ABI, or invalid stroke falls back to TypeScript. No storage changes. CI verifies exact checked-in compiled asset and all 54 paths through web adapter; Chromium tests default, actual canvas draw, and blocked-asset graceful fallback. Require previous gate and Vercel. Not a performance claim or iPad test; retain TypeScript default until device tests.
+
+- Stage 04B PASS (f50d888f882157bcc86f959a5e73e97f92c8dce5; [CI run 51978488440](https://github.com/nutfull123/jodprachum-ai/actions/runs/51978488440)): actual Chromium canvas pointer draw, default TS and blocked-WASM fallback, 54 exact SVG adapter cases, 237 native/shared cases, Vercel passed. PR #13 merged. iPad remains unverified.
+
+## Stage 05A: native vector ink PDF prototype
+- Scope: new dependency-free (apart from shootnote-core) native writer for plain/lined paper and pressure-dependent ink. Keep exact legacy logical-pixel to point scale (0.75), translate y-down to PDF y-up, convert closed M/Q/Z paths to cubic curves, preserve per-stroke RGB and opacity, clip to page, support multiple MediaBoxes. Validate bounded inputs.
+- Test each of the 54 real SVG reference cases against quadratic/cubic sampled geometry. Independently render generated PDF using Poppler at 72 and 288 DPI, validate 2 page dimensions, zero raster images, opaque ink, transparent highlighter and lined margin. All previous gates still required.
+- Not a complete notebook export: no images, text/fonts (including Thai), custom paper or imported PDFs yet. No production export change, no storage migration or default Rust switch. Do not use this prototype for notebooks with unsupported content.

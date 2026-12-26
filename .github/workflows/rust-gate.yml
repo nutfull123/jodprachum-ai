@@ -20,6 +20,7 @@ on:
       - "tests/wasm-ink-parity.mjs"
       - "tests/wasm-web-adapter.mjs"
       - "tests/browser-ink-smoke.mjs"
+      - "tests/verify-vector-pdf.py"
       - "public/wasm/**"
       - "src/lib/rust-ink.ts"
       - "src/app/page.tsx"
@@ -102,6 +103,14 @@ jobs:
         run: cargo +stable clippy --workspace --all-targets --locked -- -D warnings
       - name: Rust unit and parity tests
         run: cargo +stable test --workspace --locked
+      - name: Render and independently verify vector PDF
+        run: |
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftoppm >/dev/null || ! command -v pdfimages >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          cargo +stable run --locked -p shootnote-render --example vector_pdf -- "$RUNNER_TEMP/vector.pdf"
+          python3 tests/verify-vector-pdf.py "$RUNNER_TEMP/vector.pdf"
       - name: Build pinned WASM ink adapter
         run: bash scripts/build-wasm-ink.sh
       - name: Verify actual WASM against live SVG reference
