@@ -64,7 +64,12 @@ fn matches_shared_typescript_geometry_fixtures() {
             orientation: orientation(fields[8]).unwrap(),
             paper_size: paper_size(fields[9]).unwrap(),
         };
-        assert_eq!(resolve_page_dimensions(page), expected, "case {}", fields[0]);
+        assert_eq!(
+            resolve_page_dimensions(page),
+            expected,
+            "case {}",
+            fields[0]
+        );
         cases += 1;
     }
     assert_eq!(cases, 22);
