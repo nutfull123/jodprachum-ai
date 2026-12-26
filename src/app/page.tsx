@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { initializeRustInk } from "../lib/rust-ink";
 import {
   FileText,
   FolderKanban,
@@ -158,6 +159,10 @@ function createStarterNotebook(): ShootNotebook {
 }
 
 export default function HomePage() {
+  useEffect(() => {
+    void initializeRustInk(window.location.search);
+  }, []);
+
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("notebook");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);

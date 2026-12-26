@@ -1,4 +1,5 @@
 import { getStroke } from "perfect-freehand";
+import { tryRustInkPath } from "./rust-ink.ts";
 import { comparePages, mergePagesLWW } from "./page-merge.ts";
 import { mergeByIdLWW } from "./lww-merge.ts";
 import { getInkRenderOptions } from "./pen-input.ts";
@@ -405,6 +406,8 @@ export function strokePointsToSvgPath(
   }
 ): string {
   if (!points || points.length === 0) return "";
+  const rustPath = tryRustInkPath(points, options);
+  if (rustPath !== null) return rustPath;
 
   const outline = getStroke(
     points,

@@ -111,3 +111,8 @@ cargo test --workspace --locked
 
 ## Stage 04A: compiled WebAssembly ink bridge
 - Build an app-specific scalar-only ABI using pinned rustc 1.101.0 and no third-party crate. Validate invalid inputs, poison partial failed buffer, explicit reset, ABI version and path bounds. Actual WASM is instantiated by Node and compared byte-for-byte against 54 live TS SVG fixtures. Require all 237 previous cases. Publish tested artifact and SHA-256. Avoid production activation until the browser adapter and feature flag are validated. No iPad test yet.
+
+- Stage 04A PASS (f4939afb8d89e1f945cacce99855943e8f7c3477; [CI run 51975434152](https://github.com/nutfull123/jodprachum-ai/actions/runs/51975434152)): actual WASM 54 exact SVG cases, ABI error/reset tests, 237 native/shared cases, fmt/Clippy/test and Vercel preview passed. PR #12 merged. Artifact SHA-256 9a4cb8c3c00d332fbea6ae4d48a3f5064dc83322b23442661a6b5dc751c1f0d5.
+
+## Stage 04B: opt-in web integration
+- TypeScript default, URL `?ink-engine=rust` activates on a full page load. Failure to load, checksum mismatch, unsupported ABI, or invalid stroke falls back to TypeScript. No storage changes. CI verifies exact checked-in compiled asset and all 54 paths through web adapter; Chromium tests default, actual canvas draw, and blocked-asset graceful fallback. Require previous gate and Vercel. Not a performance claim or iPad test; retain TypeScript default until device tests.
