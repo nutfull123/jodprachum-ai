@@ -119,10 +119,16 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser-harness" --no-audit --no-fund --ignore-scripts playwright@1.56.1
           node "$RUNNER_TEMP/browser-harness/node_modules/playwright/cli.js" install chromium
           echo "PLAYWRIGHT_REQUIRE_PATH=$RUNNER_TEMP/browser-harness/package.json" >> "$GITHUB_ENV"
+      - name: Build production app for browser smoke
+        timeout-minutes: 5
+        run: npm run build
       - name: Browser integration smoke test
+        timeout-minutes: 5
         run: |
-          npm run dev -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
+          npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/next-smoke.log"' EXIT
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3010/ >/dev/null && break; sleep 2; done
+          ready=0
+          for i in $(seq 1 20); do if curl --max-time 5 -fsS http://127.0.0.1:3010/ >/dev/null; then ready=1; break; fi; sleep 2; done
+          test "$ready" = 1
           node tests/browser-ink-smoke.mjs
