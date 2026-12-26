@@ -16,6 +16,9 @@ on:
       - "tests/generate-eraser-drag-reference.mjs"
       - "tests/generate-lww-reference.mjs"
       - "tests/generate-page-merge-reference.mjs"
+      - "tests/generate-history-reference.mjs"
+      - "src/lib/history-stack.ts"
+      - "src/components/notebook/ShootNoteWorkspace.tsx"
       - "src/lib/page-merge.ts"
       - "src/lib/lww-merge.ts"
       - "src/lib/eraser-utils.ts"
@@ -79,6 +82,11 @@ jobs:
           reference="$RUNNER_TEMP/page-merge-reference.tsv"
           node --experimental-strip-types tests/generate-page-merge-reference.mjs "$reference"
           echo "SHOOTNOTE_PAGE_MERGE_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate live undo redo oracle
+        run: |
+          reference="$RUNNER_TEMP/history-reference.tsv"
+          node --experimental-strip-types tests/generate-history-reference.mjs "$reference"
+          echo "SHOOTNOTE_HISTORY_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting

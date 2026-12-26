@@ -101,3 +101,8 @@ cargo test --workspace --locked
 
 ## Stage 03D: page-specific merge
 - Extract unchanged TS page merge and comparator. Rust compares selected payload tag and all geometry/optional fields for 16 live cases: rotation, size changes, defaults, missing assets, timestamps and duplicates. Browser retains locale-sensitive sorting; no schema change. Require 209 previous cases.
+
+- Stage 03D PASS (d3c85df3651f52be23f1d2304dc52d980c1a0a56; [CI run 51974667318](https://github.com/nutfull123/jodprachum-ai/actions/runs/51974667318)): 16 page cases + 209 prior cases, fmt/Clippy/test and Vercel preview passed. PR #10 merged.
+
+## Stage 03E: undo/redo snapshot ordering
+- 12 live traces including bounds, 25-entry history, switching notebooks, empty active state, redo invalidation and edits without history. TS helper retains the existing array operations. Rust generic snapshot history does not alter sync timestamps or persistence. Compare every transition; require 225 previous cases. iPad and cross-device conflict behavior still not verified.
