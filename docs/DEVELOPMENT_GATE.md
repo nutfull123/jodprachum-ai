@@ -48,3 +48,8 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
+
+## บันทึก Stage 01 และขอบเขต Stage 02A
+
+- Stage 01 PASS (commit 669d125800b04cfbb1ef5418b601f825048c7abf; [CI run 51969537131](https://github.com/nutfull123/jodprachum-ai/actions/runs/51969537131)): TypeScript 22/22, Rust fmt, Clippy และ cargo test ทั้ง unit และ 22 fixture cases ผ่านหลังแก้ rustfmt รอบแรก; Vercel preview ผ่าน. Merge PR #1 แล้ว. Production core ยังเป็น TypeScript.
+- Stage 02A: Hit testing เท่านั้น (ส่วนหนึ่งของ Stage 02) — 20 shared fixture cases, invalid coordinates Rust unit test, รัน Stage 01 ซ้ำใน CI เพื่อป้องกัน regression. ห้ามถือว่าแรงกด/การสร้าง stroke path หรือ WASM integration เสร็จจากผล hit-testing นี้.
