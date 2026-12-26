@@ -43,6 +43,7 @@ import {
   type ShootNotebook,
 } from "../../types/notebook";
 import { applyPartialEraseAlongSegment } from "../../lib/eraser-utils";
+import { pushUndoSnapshot, popSnapshot, appendSnapshot, lastSnapshot } from "../../lib/history-stack";
 import { formatFileSize } from "../../lib/link-utils";
 import {
   compressFileLosslessIfBeneficial,
@@ -259,7 +260,7 @@ export function ShootNoteWorkspace({
     (next: ShootNotebook, pushHistory: boolean = true) => {
       if (pushHistory && activeNotebookRef.current) {
         const prevSnap = activeNotebookRef.current;
-        setUndoStack((u) => [...u.slice(-24), prevSnap]);
+        setUndoStack((u) => pushUndoSnapshot(u, prevSnap));
         setRedoStack([]);
       }
       onUpsertNotebook(next);
@@ -655,7 +656,7 @@ export function ShootNoteWorkspace({
 
   const ensureEraserSessionUndoSnapshot = () => {
     if (!eraserSessionPushedRef.current && eraserUndoBaseRef.current) {
-      setUndoStack((u) => [...u.slice(-24), eraserUndoBaseRef.current!]);
+      setUndoStack((u) => pushUndoSnapshot(u, eraserUndoBaseRef.current!));
       setRedoStack([]);
       eraserSessionPushedRef.current = true;
     }
@@ -1138,9 +1139,9 @@ export function ShootNoteWorkspace({
 
   const handleUndo = () => {
     if (undoStack.length === 0 || !activeNotebook) return;
-    const prev = undoStack[undoStack.length - 1];
-    setUndoStack((u) => u.slice(0, -1));
-    setRedoStack((r) => [...r, activeNotebook]);
+    const prev = lastSnapshot(undoStack)!;
+    setUndoStack((u) => popSnapshot(u));
+    setRedoStack((r) => appendSnapshot(r, activeNotebook));
     onUpsertNotebook(prev);
     saveNotebook(prev).catch(() => undefined);
     syncSessionRef.current?.broadcastFullState(prev);
@@ -1148,9 +1149,9 @@ export function ShootNoteWorkspace({
 
   const handleRedo = () => {
     if (redoStack.length === 0 || !activeNotebook) return;
-    const next = redoStack[redoStack.length - 1];
-    setRedoStack((r) => r.slice(0, -1));
-    setUndoStack((u) => [...u, activeNotebook]);
+    const next = lastSnapshot(redoStack)!;
+    setRedoStack((r) => popSnapshot(r));
+    setUndoStack((u) => appendSnapshot(u, activeNotebook));
     onUpsertNotebook(next);
     saveNotebook(next).catch(() => undefined);
     syncSessionRef.current?.broadcastFullState(next);

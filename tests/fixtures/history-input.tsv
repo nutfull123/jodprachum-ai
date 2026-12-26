@@ -1,0 +1,13 @@
+# name	operation sequence (e=edit pushes history, n=edit without push, s=switch, u=undo, r=redo)
+empty	u,r
+one	e1,u,r
+branch	e1,e2,u,e3,r,u,r
+multiple	e1,e2,e3,u,u,u,u,r,r,r,r
+no_push	e1,n2,u,r
+no_push_redo	e1,e2,u,n3,r
+switch	e1,e2,u,s10,u,r,e11,u
+no_active	s-,u,r,e1,u,e2,u,r
+capacity	e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,e29,e30,u,u,r
+overflow_undo	e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u
+reedit_after_capacity	e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,e29,e30,u,u,u,e31,r,u
+snapshots	e1,e1,e2,u,u,r,s2,e3,u
