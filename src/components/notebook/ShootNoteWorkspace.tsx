@@ -1175,9 +1175,10 @@ export function ShootNoteWorkspace({
     });
     if (!fileName) return;
     try {
-      const { payload, engine } = await writeBackupForExport(activeNotebook, window.location.search);
-      const withMedia = await addPortableMedia(payload, activeNotebook, getMediaBlob);
+      const { payload, engine, mediaIds } = await writeBackupForExport(activeNotebook, window.location.search);
+      const withMedia = await addPortableMedia(payload, activeNotebook, getMediaBlob, mediaIds);
       document.documentElement.dataset.shootnoteBackupWriter = engine;
+      document.documentElement.dataset.shootnoteBackupMedia = mediaIds ? "rust" : "typescript";
       downloadTextFile(withMedia, fileName, "application/json;charset=utf-8;");
     } catch (error) {
       showNotice(error instanceof Error ? error.message : "ไม่สามารถส่งออกไฟล์สำรองได้");

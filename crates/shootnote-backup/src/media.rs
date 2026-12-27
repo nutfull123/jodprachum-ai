@@ -57,6 +57,16 @@ pub fn notebook_media_ids(json: &str) -> Result<Vec<String>, BackupError> {
     Ok(ids)
 }
 
+/// Encode the ordered IDs for the browser bridge.
+pub fn notebook_media_json(json: &str) -> Result<String, BackupError> {
+    let ids = notebook_media_ids(json)?;
+    let output = serde_json::to_string(&ids).map_err(|_| BackupError::InvalidNotebook)?;
+    if output.len() > MAX_BACKUP_BYTES {
+        return Err(BackupError::TooLarge);
+    }
+    Ok(output)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

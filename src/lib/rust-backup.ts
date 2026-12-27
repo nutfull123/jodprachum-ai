@@ -12,6 +12,7 @@ type BackupApi = {
   shootnote_backup_output_offset(): number;
   shootnote_backup_output_len(): number;
   shootnote_backup_write(written: number): number;
+  shootnote_backup_media(written: number): number;
   shootnote_backup_written_ptr(): number;
   shootnote_backup_written_len(): number;
 };
@@ -31,7 +32,7 @@ async function withBackupInput<T>(
 
   const { instance } = await WebAssembly.instantiate(wasm, {});
   const api = instance.exports as unknown as BackupApi;
-  if (api.shootnote_backup_abi_version?.() !== 2 || !(api.memory instanceof WebAssembly.Memory)) {
+  if (api.shootnote_backup_abi_version?.() !== 3 || !(api.memory instanceof WebAssembly.Memory)) {
     throw new Error("Unsupported backup ABI");
   }
 
@@ -74,14 +75,38 @@ export function writeWasmBackup(wasm: ArrayBuffer, compact: string): Promise<str
   });
 }
 
+function collectMediaIds(api: BackupApi, written: number): string[] | null {
+  if (api.shootnote_backup_media(written) !== 1) return null;
+  const json = decodeBackupRange(api, api.shootnote_backup_written_ptr(), api.shootnote_backup_written_len());
+  if (!json) return null;
+  const ids: unknown = JSON.parse(json);
+  return Array.isArray(ids) && ids.every(id => typeof id === "string" && id.length > 0) ? ids : null;
+}
+
+export function readWasmMediaIds(wasm: ArrayBuffer, compact: string): Promise<string[] | null> {
+  return withBackupInput(wasm, compact, (api, _ptr, written) => collectMediaIds(api, written));
+}
+
+function writeWasmPortableBackup(wasm: ArrayBuffer, compact: string): Promise<{
+  payload: string; mediaIds: string[];
+} | null> {
+  return withBackupInput(wasm, compact, (api, _ptr, written) => {
+    if (api.shootnote_backup_write(written) !== 1) return null;
+    const payload = decodeBackupRange(api, api.shootnote_backup_written_ptr(), api.shootnote_backup_written_len());
+    if (!payload) return null;
+    const mediaIds = collectMediaIds(api, written);
+    return mediaIds ? { payload, mediaIds } : null;
+  });
+}
+
 async function loadBackupWasm(): Promise<ArrayBuffer> {
-  const response = await fetch("/wasm/backup-v2.json", {
+  const response = await fetch("/wasm/backup-v3.json", {
     cache: "force-cache",
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("Backup WASM unavailable");
   const artifact = await response.json();
-  if (artifact.abiVersion !== 2 || typeof artifact.base64 !== "string" ||
+  if (artifact.abiVersion !== 3 || typeof artifact.base64 !== "string" ||
       artifact.base64.length > 2_000_000 || !/^[0-9a-f]{64}$/.test(artifact.sha256)) {
     throw new Error("Invalid backup artifact");
   }
@@ -110,14 +135,15 @@ export async function readBackupForImport(raw: string, search: string): Promise<
 
 export async function writeBackupForExport(notebook: ShootNotebook, search: string): Promise<{
   payload: string;
+  mediaIds?: string[];
   engine: "typescript" | "rust" | "typescript-fallback";
 }> {
   if (!wantsRustBackup(search)) return { payload: writeNotebookBackup(notebook), engine: "typescript" };
   try {
     const compact = JSON.stringify(notebook);
     if (compact && compact.length <= MAX_INPUT_BYTES) {
-      const payload = await writeWasmBackup(await loadBackupWasm(), compact);
-      if (payload) return { payload, engine: "rust" };
+      const result = await writeWasmPortableBackup(await loadBackupWasm(), compact);
+      if (result) return { ...result, engine: "rust" };
     }
   } catch {
     // The original writer handles unavailable WASM and unsupported backups.

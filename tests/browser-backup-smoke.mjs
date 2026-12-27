@@ -31,7 +31,7 @@ async function downloadBackup(name) {
 async function exercise(search, expected, { blocked = false, legacy = false } = {}) {
   page = await browser.newPage(context);
   page.setDefaultTimeout(20_000);
-  if (blocked) await page.route("**/wasm/backup-v2.json", route => route.abort());
+  if (blocked) await page.route("**/wasm/backup-v3.json", route => route.abort());
   await page.route("https://**", route => route.abort());
   await page.goto(origin + search);
   await page.getByText(starter, { exact: true }).first().click();
@@ -69,11 +69,12 @@ async function exercise(search, expected, { blocked = false, legacy = false } = 
   await page.close();
 }
 
-async function verifyPortableBackup() {
+async function verifyPortableBackup({ blocked = false } = {}) {
   page = await browser.newPage(context);
   page.setDefaultTimeout(20_000);
   await page.route("https://**", route => route.abort());
-  await page.goto(origin);
+  if (blocked) await page.route("**/wasm/backup-v3.json", route => route.abort());
+  await page.goto(origin + "?backup-engine=rust");
   const chooser = page.waitForEvent("filechooser");
   await page.getByTitle("นำเข้าไฟล์สำรอง .shootnote", { exact: true }).click();
   const envelope = {
@@ -91,17 +92,19 @@ async function verifyPortableBackup() {
   const dialog = page.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" });
   await dialog.getByRole("button", { name: "นำเข้า", exact: true }).click();
   const copy = await downloadBackup("สำรองพร้อมไฟล์แนบ");
+  assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-media"), blocked ? "typescript" : "rust");
   const media = copy.data.portableMedia[0];
   assert.equal(media.base64, envelope.portableMedia[0].base64);
   assert.equal(media.fileName, envelope.portableMedia[0].fileName);
   assert.equal(copy.data.notebook.items[0].mediaBlobId, media.id);
   assert.notEqual(media.id, "original-blob");
-  console.log("Portable backup browser restore passed: exact file bytes and new attachment ID");
+  console.log("Portable backup browser restore passed:", blocked ? "typescript-fallback" : "rust");
   await page.close();
 }
 
 try {
   await verifyPortableBackup();
+  await verifyPortableBackup({ blocked: true });
   await exercise("", "typescript");
   await exercise("?backup-engine=rust", "rust", { legacy: true });
   await exercise("?backup-engine=rust", "typescript-fallback", { blocked: true });

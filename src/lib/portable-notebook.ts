@@ -26,8 +26,8 @@ export async function addPortableMedia(
   payload: string,
   notebook: ShootNotebook,
   load: (id: string) => Promise<BackupMedia | null>,
+  ids: string[] = getNotebookMediaIds(notebook),
 ): Promise<string> {
-  const ids = getNotebookMediaIds(notebook);
   if (!ids.length) return payload;
   if (ids.length > MAX_MEDIA) throw new Error("ไฟล์แนบมีจำนวนเกินที่สำรองได้");
 
