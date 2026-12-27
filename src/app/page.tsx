@@ -78,6 +78,7 @@ import {
   InstallAppModal,
   type BeforeInstallPromptEvent,
 } from "../components/InstallAppModal";
+import { CloudNotebookAccount } from "../components/CloudNotebookAccount";
 import { ShootNoteWorkspace } from "../components/notebook/ShootNoteWorkspace";
 import { BriefView } from "../components/views/BriefView";
 import { MindMapView } from "../components/views/MindMapView";
@@ -843,6 +844,22 @@ export default function HomePage() {
           hasServerKey={hasServerKey}
           hasUserKey={Boolean(userApiKey.trim())}
           isStandalone={isStandalone}
+          accountControl={
+            <CloudNotebookAccount
+              notebook={workspaceMode === "notebook" && notebookView === "editor"
+                ? notebooks.find(notebook => notebook.id === activeNotebookId)
+                : undefined}
+              onOpenNotebook={async (notebook) => {
+                await saveNotebook(notebook);
+                handleUpsertNotebook(notebook);
+                setActiveNotebookId(notebook.id);
+                setNotebookView("editor");
+                setTopChromeCollapsed(false);
+                setSidebarMobileOpen(false);
+                setWorkspaceMode("notebook");
+              }}
+            />
+          }
           showSidebarToggle={
             workspaceMode === "meeting" || notebookView === "editor"
           }

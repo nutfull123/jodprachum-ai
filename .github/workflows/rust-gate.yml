@@ -35,6 +35,10 @@ on:
       - "src/lib/notebook-backup.ts"
       - "src/lib/file-names.ts"
       - "tests/notebook-backup.test.ts"
+      - "tests/cloud-notebook.test.ts"
+      - "src/lib/cloud-notebook.ts"
+      - "src/components/CloudNotebookAccount.tsx"
+      - "src/components/HeaderBar.tsx"
       - "tests/browser-backup-smoke.mjs"
       - "public/wasm/**"
       - "src/lib/rust-ink.ts"
@@ -72,7 +76,7 @@ jobs:
         with:
           node-version: "24"
       - name: Verify TypeScript reference fixtures
-        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts tests/stroke-hit-parity.test.ts tests/pen-input-parity.test.ts tests/stroke-path-parity.test.ts tests/notebook-backup.test.ts
+        run: node --experimental-strip-types --test tests/paper-geometry-parity.test.ts tests/stroke-hit-parity.test.ts tests/pen-input-parity.test.ts tests/stroke-path-parity.test.ts tests/notebook-backup.test.ts tests/cloud-notebook.test.ts
       - name: Install locked JS reference dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Generate live centerline oracle

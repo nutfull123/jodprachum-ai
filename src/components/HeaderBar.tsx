@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import {
   BookOpen,
@@ -23,6 +24,7 @@ interface HeaderBarProps {
   hasUserKey: boolean;
   isStandalone: boolean;
   showSidebarToggle?: boolean;
+  accountControl?: ReactNode;
   onChangeWorkspace: (mode: WorkspaceMode) => void;
   onLogoClick?: () => void;
   onToggleTheme: () => void;
@@ -40,6 +42,7 @@ export function HeaderBar({
   hasUserKey,
   isStandalone,
   showSidebarToggle = true,
+  accountControl,
   onChangeWorkspace,
   onLogoClick,
   onToggleTheme,
@@ -113,6 +116,7 @@ export function HeaderBar({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {accountControl}
           {workspaceMode === "meeting" && (
             <button
               type="button"
