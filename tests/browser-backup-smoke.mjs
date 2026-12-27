@@ -49,6 +49,7 @@ async function exercise(search, expected, { blocked = false, legacy = false } = 
     buffer: legacy ? Buffer.from(JSON.stringify(original.data.notebook), "utf8") : original.bytes,
   });
   const dialog = page.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" });
+  await dialog.waitFor({ state: "visible" });
   assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-engine"), expected);
   const title = "สมุดนำเข้าทดสอบ";
   assert.equal(await dialog.getByRole("textbox").inputValue(), starter);
