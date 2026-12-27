@@ -64,17 +64,6 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function distToSegment(px, py, ax, ay, bx, by) {
-  const vx = bx - ax;
-  const vy = by - ay;
-  const wx = px - ax;
-  const wy = py - ay;
-  const len2 = vx * vx + vy * vy;
-  if (len2 === 0) return Math.hypot(px - ax, py - ay);
-  const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / len2));
-  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
-}
-
 function distToRoundedBox(px, py, cx, cy, halfW, halfH, r) {
   const dx = Math.abs(px - cx) - halfW + r;
   const dy = Math.abs(py - cy) - halfH + r;
@@ -110,48 +99,20 @@ function renderIcon(size, { rounded, scale = 1.0 }) {
       const sx = (nx - 0.5) / scale + 0.5;
       const sy = (ny - 0.5) / scale + 0.5;
 
-      let fg = false;
-      let mintAccent = false;
-
-      // Crisp ShootNote notepad sheet
-      const sheetDist = distToRoundedBox(sx, sy, 0.47, 0.51, 0.21, 0.25, 0.045);
-      if (sheetDist <= 0) {
-        fg = true;
-      }
-
-      // Teal ruled lines inside sheet
-      if (
-        sheetDist < -0.025 &&
-        sx >= 0.32 &&
-        sx <= 0.58 &&
-        (Math.abs(sy - 0.39) < 0.015 ||
-          Math.abs(sy - 0.49) < 0.015 ||
-          Math.abs(sy - 0.59) < 0.015)
-      ) {
-        fg = false;
-        mintAccent = true;
-      }
-
-      // Stylus / Apple Pencil diagonal stroke crossing bottom-right
-      if (distToSegment(sx, sy, 0.49, 0.65, 0.77, 0.31) <= 0.036) {
-        fg = false;
-        mintAccent = true;
-      }
-
-      // Warm amber spark dot (top right)
-      const sparkDist = Math.hypot(sx - 0.72, sy - 0.24);
-      if (sparkDist <= 0.055) {
-        r = 251;
-        g = 191;
-        b = 36;
-      } else if (fg) {
-        r = 255;
-        g = 255;
-        b = 255;
-      } else if (mintAccent) {
-        r = 153;
-        g = 246;
-        b = 228;
+      const sheet = sx >= 0.26 && sx <= 0.74 && sy >= 0.20 && sy <= 0.80 &&
+        (sx <= 0.61 || sy >= 0.20 + (sx - 0.61));
+      if (sheet) {
+        // Cream paper, folded corner, and a red notebook margin.
+        [r, g, b] = [255, 250, 233];
+        if (sx >= 0.61 && sy <= 0.33) {
+          [r, g, b] = [211, 224, 212];
+        } else if (sx >= 0.34 && sx <= 0.66 &&
+          [0.41, 0.51, 0.61, 0.71].some(line => Math.abs(sy - line) <= 0.011)) {
+          [r, g, b] = [89, 133, 127];
+        }
+        if (Math.abs(sx - 0.38) <= 0.009 && sy >= 0.34 && sy <= 0.74) {
+          [r, g, b] = [199, 102, 91];
+        }
       }
 
       const idx = (y * w + x) * 4;

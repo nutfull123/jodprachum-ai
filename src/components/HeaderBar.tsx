@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
+
 import {
   BookOpen,
   KeyRound,
   Menu,
   Mic,
   Moon,
-  PenTool,
   Plus,
   Smartphone,
   Sparkles,
@@ -72,17 +73,14 @@ export function HeaderBar({
             }
             className="flex items-center gap-2 text-left group shrink-0"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-sm group-hover:bg-accent-dark transition-colors">
-              <PenTool className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="font-bold text-base tracking-tight text-ink block whitespace-nowrap">
-                ShootNote
-              </span>
-              <p className="hidden xl:block text-[11px] text-muted whitespace-nowrap">
-                สมุดจดดิจิทัล · ShortNote · ถอดเสียง AI
-              </p>
-            </div>
+            <Image
+              src="/icons/icon-192.png"
+              alt=""
+              width={36}
+              height={36}
+              unoptimized
+              className="shrink-0 rounded-xl transition-opacity group-hover:opacity-85"
+            />
           </button>
 
           {/* Desktop Workspace Switcher */}
