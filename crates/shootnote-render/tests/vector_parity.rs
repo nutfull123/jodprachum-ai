@@ -36,9 +36,8 @@ fn all_live_svg_curves_retain_geometry() {
             for t in [0.25_f64, 0.5, 0.75, 1.0] {
                 let u = 1.0 - t;
                 for axis in 0..2 {
-                    let quadratic = u * u * start[axis]
-                        + 2.0 * u * t * q[axis]
-                        + t * t * q[axis + 2];
+                    let quadratic =
+                        u * u * start[axis] + 2.0 * u * t * q[axis] + t * t * q[axis + 2];
                     let cubic = u.powi(3) * start[axis]
                         + 3.0 * u * u * t * c[axis]
                         + 3.0 * u * t * t * c[axis + 2]
