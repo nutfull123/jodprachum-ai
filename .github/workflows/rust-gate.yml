@@ -195,6 +195,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser-harness" --no-audit --no-fund --ignore-scripts playwright@1.56.1
           node "$RUNNER_TEMP/browser-harness/node_modules/playwright/cli.js" install chromium
           echo "PLAYWRIGHT_REQUIRE_PATH=$RUNNER_TEMP/browser-harness/package.json" >> "$GITHUB_ENV"
+      - name: Install WebKit with browser dependencies
+        run: node "$RUNNER_TEMP/browser-harness/node_modules/playwright/cli.js" install --with-deps webkit
       - name: Build production app for browser smoke
         timeout-minutes: 5
         run: npm run build
@@ -209,3 +211,4 @@ jobs:
           test "$ready" = 1
           node tests/browser-ink-smoke.mjs
           node tests/browser-pdf-smoke.mjs
+          node tests/browser-pdf-smoke.mjs webkit
