@@ -27,6 +27,9 @@ async function open(search,starter=false,blocked=false){
  assert.equal(await appleIcon.getAttribute("href"), "/icons/paper-v1/apple-touch-icon.png");
  const manifest = await (await page.request.get(origin + "/manifest.webmanifest")).json();
  assert.equal(manifest.start_url, "/");
+ assert.equal(manifest.id, "/");
+ const maskable = manifest.icons.find(icon => icon.purpose === "maskable");
+ assert.equal((await page.request.get(origin + maskable.src)).headers()["content-type"], "image/png");
  assert.deepEqual(manifest.icons.map(icon => icon.src), [
   "/icons/paper-v1/icon-192.png",
   "/icons/paper-v1/icon-512.png",

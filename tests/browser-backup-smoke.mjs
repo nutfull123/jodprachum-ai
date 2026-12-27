@@ -69,7 +69,39 @@ async function exercise(search, expected, { blocked = false, legacy = false } = 
   await page.close();
 }
 
+async function verifyPortableBackup() {
+  page = await browser.newPage(context);
+  page.setDefaultTimeout(20_000);
+  await page.route("https://**", route => route.abort());
+  await page.goto(origin);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByTitle("นำเข้าไฟล์สำรอง .shootnote", { exact: true }).click();
+  const envelope = {
+    format: "shootnote-v1",
+    notebook: {
+      id: "portable-source", title: "สมุดแนบไฟล์", kind: "notebook", paperTemplate: "blank", pageHeight: 1200,
+      createdAt: 1, updatedAt: 1, metaUpdatedAt: 1, strokes: [],
+      items: [{ id: "kit", type: "file", x: 20, y: 20, width: 160, height: 64, zIndex: 0,
+        title: "ข้อมูล", fileName: "ข้อมูล.txt", mimeType: "text/plain", mediaBlobId: "original-blob", updatedAt: 1 }],
+    },
+    portableMedia: [{ id: "original-blob", mimeType: "text/plain", fileName: "ข้อมูล.txt", base64: "AAH+/w==" }],
+  };
+  await (await chooser).setFiles({ name: "ไฟล์แนบ.shootnote.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(envelope)) });
+  const dialog = page.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" });
+  await dialog.getByRole("button", { name: "นำเข้า", exact: true }).click();
+  const copy = await downloadBackup("สำรองพร้อมไฟล์แนบ");
+  const media = copy.data.portableMedia[0];
+  assert.equal(media.base64, envelope.portableMedia[0].base64);
+  assert.equal(media.fileName, envelope.portableMedia[0].fileName);
+  assert.equal(copy.data.notebook.items[0].mediaBlobId, media.id);
+  assert.notEqual(media.id, "original-blob");
+  console.log("Portable backup browser restore passed: exact file bytes and new attachment ID");
+  await page.close();
+}
+
 try {
+  await verifyPortableBackup();
   await exercise("", "typescript");
   await exercise("?backup-engine=rust", "rust", { legacy: true });
   await exercise("?backup-engine=rust", "typescript-fallback", { blocked: true });
