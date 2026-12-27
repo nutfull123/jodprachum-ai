@@ -129,3 +129,9 @@ cargo test --workspace --locked
 ## Stage 05B: all built-in vector paper styles
 - Preserve the existing export Canvas background (not necessarily the CSS editor preview) for blank, lined, grid, dotted, cream, Cornell and three dark styles. Compare 36 live-recorded Canvas primitive sequences (9 styles × 4 page sizes including boundaries) against Rust. Dots become four cubic paths; reject oversized dot grids to bound memory.
 - Independently render nine-page PDF with Poppler at 288 DPI and check 22 color/position samples, with zero image objects. Publish example PDFs as CI artifacts. Require Stage 05A and all earlier gates. Custom background textures, attached content, and browser integration remain separate.
+
+- Stage 05B PASS (626a6ecde86f0ef84f7cf58991f888151d9fdc38; [CI run 52058182377](https://github.com/nutfull123/jodprachum-ai/actions/runs/52058182377)): 36 live Canvas cases, nine-page PDF, 22 color/position samples, zero raster images, previous tests and browser/Vercel passed. PR #15 merged. Verified PDF examples published in CI artifact.
+
+## Stage 05C: independent PDF WASM bridge
+- New bounded scalar-only WASM crate; supports page/stroke operations, explicit reset, no partial output from failed or unfinished document, strict state transitions. Caps: 64 pages, 20k points, 10k strokes, 50k paper dots, 25 MB result, 4000 logical px dimensions. Unsupported documents must fall back rather than omit content.
+- CI compiles real pinned WASM, compares complete 2-page ink and 9-page paper PDF bytes with native examples, checks state/error/reset and limits, and renders both via Poppler. Keep all previous gates. Publish tested binary with checksum. No browser download integration or production export change yet.

@@ -1,0 +1,12 @@
+[package]
+name = "shootnote-pdf-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+shootnote-core = { path = "../shootnote-core" }
+shootnote-render = { path = "../shootnote-render" }
