@@ -93,17 +93,9 @@ pub fn paper_primitives(paper: Paper, w: f64, h: f64) -> Result<Vec<Primitive>, 
             y += 36.0;
         }
         if paper != Paper::Cream {
-            let x = if paper == Paper::Cornell {
-                239.0
-            } else {
-                84.0
-            };
+            let x = if paper == Paper::Cornell { 239.0 } else { 84.0 };
             result.push(Primitive::Line {
-                rgb: if dark {
-                    [127, 29, 29]
-                } else {
-                    [252, 165, 165]
-                },
+                rgb: if dark { [127, 29, 29] } else { [252, 165, 165] },
                 width: 1.5,
                 from: [x, 0.0],
                 to: [x, h],

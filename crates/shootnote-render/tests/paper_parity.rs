@@ -17,7 +17,11 @@ fn serialize(p: Primitive) -> String {
         } => {
             format!(
                 "L,{},{width},{},{},{},{}",
-                hex(rgb), from[0], from[1], to[0], to[1]
+                hex(rgb),
+                from[0],
+                from[1],
+                to[0],
+                to[1]
             )
         }
         Primitive::Dot {

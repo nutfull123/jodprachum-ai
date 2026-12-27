@@ -117,9 +117,7 @@ fn content(page: &Page) -> Result<(String, String), RenderError> {
     }
     let (w, h) = (page.width, page.height);
     let h_pt = h * 0.75;
-    let mut commands = format!(
-        "q\n0.75 0 0 -0.75 0 {h_pt:.2} cm\n0 0 {w:.6} {h:.6} re W n\n"
-    );
+    let mut commands = format!("q\n0.75 0 0 -0.75 0 {h_pt:.2} cm\n0 0 {w:.6} {h:.6} re W n\n");
     for primitive in paper_primitives(page.paper, w, h)? {
         match primitive {
             Primitive::Background { rgb, width, height } => {
@@ -139,7 +137,11 @@ fn content(page: &Page) -> Result<(String, String), RenderError> {
                 writeln!(
                     commands,
                     "{} RG\n{width:.6} w\n{:.6} {:.6} m {:.6} {:.6} l S",
-                    color(rgb), from[0], from[1], to[0], to[1]
+                    color(rgb),
+                    from[0],
+                    from[1],
+                    to[0],
+                    to[1]
                 )
                 .unwrap();
             }
