@@ -270,6 +270,10 @@ pub fn build_vector_pdf(pages: &[Page]) -> Result<Vec<u8>, RenderError> {
     Ok(pdf.into_bytes())
 }
 
+// Native-only prototype until the hybrid WASM ABI is separately verified.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hybrid;
+
 #[cfg(test)]
 mod tests {
     use super::*;

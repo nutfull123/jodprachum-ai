@@ -22,6 +22,7 @@ on:
       - "tests/browser-ink-smoke.mjs"
       - "tests/verify-vector-pdf.py"
       - "tests/verify-vector-paper.py"
+      - "tests/verify-hybrid-pdf.py"
       - "tests/wasm-pdf-parity.mjs"
       - "tests/wasm-pdf-web-adapter.mjs"
       - "tests/browser-pdf-smoke.mjs"
@@ -125,6 +126,8 @@ jobs:
           python3 tests/verify-vector-pdf.py "$RUNNER_TEMP/vector.pdf"
           cargo +stable run --locked -p shootnote-render --example paper_pdf -- "$RUNNER_TEMP/paper.pdf"
           python3 tests/verify-vector-paper.py "$RUNNER_TEMP/paper.pdf"
+          cargo +stable run --locked -p shootnote-render --example hybrid_pdf -- "$RUNNER_TEMP/hybrid.pdf"
+          python3 tests/verify-hybrid-pdf.py "$RUNNER_TEMP/hybrid.pdf"
       - name: Publish verified vector PDF examples
         uses: actions/upload-artifact@v4
         with:
@@ -132,6 +135,7 @@ jobs:
           path: |
             ${{ runner.temp }}/vector.pdf
             ${{ runner.temp }}/paper.pdf
+            ${{ runner.temp }}/hybrid.pdf
           if-no-files-found: error
       - name: Build pinned WASM ink adapter
         run: bash scripts/build-wasm-ink.sh
