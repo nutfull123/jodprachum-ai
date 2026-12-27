@@ -8,6 +8,8 @@ on:
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
+      - "src/lib/notebook-backup.ts"
+      - "tests/generate-backup-reference.mjs"
       - "crates/**"
       - "tests/fixtures/**"
       - "tests/generate-centerline-reference.mjs"
@@ -119,6 +121,11 @@ jobs:
           reference="$RUNNER_TEMP/vector-paper.tsv"
           node --experimental-strip-types tests/generate-vector-paper-reference.mjs "$reference"
           echo "SHOOTNOTE_VECTOR_PAPER_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate TypeScript notebook backup reference
+        run: |
+          reference="$RUNNER_TEMP/notebook-backup-reference.jsonl"
+          node --experimental-strip-types tests/generate-backup-reference.mjs "$reference"
+          echo "SHOOTNOTE_BACKUP_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
