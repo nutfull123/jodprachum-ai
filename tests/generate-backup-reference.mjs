@@ -1,8 +1,15 @@
 import { writeFileSync } from "node:fs";
-import { readNotebookBackup } from "../src/lib/notebook-backup.ts";
+import { readNotebookBackup, writeNotebookBackup } from "../src/lib/notebook-backup.ts";
 
 const cases = [
   ["v1 Thai", '{"format":"shootnote-v1","notebook":{"id":"n","title":"สมุดเรียน 📝","pages":[{"id":"p1"}],"strokes":[],"items":[],"future":{"keep":true}}}'],
+  ["writer escaping and key order", JSON.stringify({
+    title: "ไทย 📝 \"วงเล็บ {}[]\" \\ new\nline",
+    "2": "สอง",
+    "1": "หนึ่ง",
+    items: [{ nested: [{}, [], 1.23e-12] }],
+    strokes: [],
+  })],
   ["bare legacy", '{"strokes":[{"points":[[14,27,0.37]],"deleted":true}],"items":[{"type":"image","mediaBlobId":"img1"}],"quickBody":"ข้อความ"}'],
   ["older wrapper", '{"notebook":{"items":[],"strokes":[]}}'],
   ["unknown envelope version", '{"format":"custom","notebook":{"items":[],"strokes":[],"extra":1}}'],
@@ -30,7 +37,14 @@ if (!path) throw new Error("Pass the reference JSONL output path");
 const records = cases.map(([name, raw]) => {
   try {
     const notebook = readNotebookBackup(raw);
-    return { name, raw, outcome: notebook ? "accepted" : "invalid-notebook", notebook };
+    return {
+      name,
+      raw,
+      outcome: notebook ? "accepted" : "invalid-notebook",
+      notebook,
+      compactNotebook: notebook ? JSON.stringify(notebook) : undefined,
+      writtenBackup: notebook ? writeNotebookBackup(notebook) : undefined,
+    };
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     return { name, raw, outcome: "invalid-json" };
