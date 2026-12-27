@@ -78,7 +78,9 @@ import {
 } from "../../lib/slide-export";
 import {
   getDisplayName,
+  getMediaBlob,
   saveMediaBlob,
+  saveNotebookWithMedia,
   saveNotebook,
   setDisplayName,
 } from "../../lib/storage";
@@ -88,6 +90,7 @@ import {
   copyNotebookFromBackup,
   getBackupImportTitle,
 } from "../../lib/notebook-backup";
+import { addPortableMedia, restorePortableMedia } from "../../lib/portable-notebook";
 import { readBackupForImport, writeBackupForExport } from "../../lib/rust-backup";
 import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
@@ -1171,18 +1174,20 @@ export function ShootNoteWorkspace({
       action: "ส่งออก",
     });
     if (!fileName) return;
-    const { payload, engine } = await writeBackupForExport(activeNotebook, window.location.search);
-    document.documentElement.dataset.shootnoteBackupWriter = engine;
-    downloadTextFile(
-      payload,
-      fileName,
-      "application/json;charset=utf-8;"
-    );
+    try {
+      const { payload, engine } = await writeBackupForExport(activeNotebook, window.location.search);
+      const withMedia = await addPortableMedia(payload, activeNotebook, getMediaBlob);
+      document.documentElement.dataset.shootnoteBackupWriter = engine;
+      downloadTextFile(withMedia, fileName, "application/json;charset=utf-8;");
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : "ไม่สามารถส่งออกไฟล์สำรองได้");
+    }
   };
 
   const handleImportBackup = async (file: File) => {
     try {
-      const { notebook: nb, engine } = await readBackupForImport(await file.text(), window.location.search);
+      const raw = await file.text();
+      const { notebook: nb, engine } = await readBackupForImport(raw, window.location.search);
       document.documentElement.dataset.shootnoteBackupEngine = engine;
       if (!nb) {
         showNotice("ไฟล์สำรอง ShootNote ไม่ถูกต้อง");
@@ -1195,7 +1200,8 @@ export function ShootNoteWorkspace({
       });
       if (!title) return;
       const now = Date.now();
-      const imported = copyNotebookFromBackup(nb, {
+      const restored = restorePortableMedia(raw, nb, () => crypto.randomUUID());
+      const imported = copyNotebookFromBackup(restored.notebook, {
         title,
         folderId: currentFolderId ?? null,
         id:
@@ -1204,7 +1210,7 @@ export function ShootNoteWorkspace({
             : `nb-${now}`,
         now,
       });
-      await saveNotebook(imported);
+      await saveNotebookWithMedia(imported, restored.media);
       onUpsertNotebook(imported);
       onSelectNotebook(imported.id);
       showNotice(`นำเข้าสมุด "${title}" แล้ว`);

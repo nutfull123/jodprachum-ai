@@ -6,6 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "ShootNote",
     description:
       "สมุดจดดิจิทัลและพื้นที่ทำงานร่วมกัน รองรับ Apple Pencil, PDF, เทมเพลตกระดาษ, เครื่องมือคณิตศาสตร์ และถอดเสียงสรุปประชุมด้วย AI",
+    id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,4 +1,4 @@
-const CACHE_NAME = "shootnote-shell-paper-v1";
+const CACHE_NAME = "shootnote-shell-paper-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/webpack-hmr")) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, url.pathname === "/manifest.webmanifest" ? { cache: "no-cache" } : undefined)
       .then((res) => {
         if (res.ok && res.type === "basic") {
           const copy = res.clone();

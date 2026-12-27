@@ -5,6 +5,8 @@ import type {
   ShootNotebook,
 } from "../types/notebook";
 
+import type { BackupMedia } from "./portable-notebook";
+
 const DB_NAME = "jodprachum_local_v1";
 const DB_VERSION = 4;
 const STORE_MEETINGS = "meetings";
@@ -196,6 +198,24 @@ export async function saveNotebook(notebook: ShootNotebook): Promise<void> {
     tx.objectStore(STORE_NOTEBOOKS).put(notebook);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function saveNotebookWithMedia(notebook: ShootNotebook, media: BackupMedia[]): Promise<void> {
+  if (!media.length) return saveNotebook(notebook);
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORE_NOTEBOOKS, STORE_MEDIA], "readwrite");
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("บันทึกสมุดและไฟล์แนบไม่สำเร็จ")); };
+    try {
+      tx.objectStore(STORE_NOTEBOOKS).add(notebook);
+      const store = tx.objectStore(STORE_MEDIA);
+      for (const record of media) store.add(record);
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
   });
 }
 
