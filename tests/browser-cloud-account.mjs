@@ -56,7 +56,7 @@ async function openDevice(accountId) {
       assert.equal(row.user_id, undefined);
       notes.push({ ...row, revision: 1 });
       rowsByOwner.set(accountId, notes);
-      return send({ revision: 1 }, 201);
+      return send([{ revision: 1 }], 201);
     }
 
     assert.equal(url.searchParams.get("user_id"), "eq." + accountId);
@@ -64,9 +64,9 @@ async function openDevice(accountId) {
     if (method === "PATCH") {
       const revision = Number(url.searchParams.get("revision")?.slice(3));
       const row = notes.find(note => note.notebook_id === notebookId && note.revision === revision);
-      if (!row) return send({ code: "PGRST116", details: "The result contains 0 rows", message: "Cannot coerce the result to a single JSON object" }, 406);
+      if (!row) return send([]);
       row.payload = req.postDataJSON().payload;
-      return send({ revision: ++row.revision });
+      return send([{ revision: ++row.revision }]);
     }
     assert.equal(method, "GET");
     if (notebookId) return send(notes.filter(row => row.notebook_id === notebookId));
@@ -117,6 +117,9 @@ try {
   await first.getByText(/มีฉบับใหม่กว่าบนคลาวด์/).waitFor();
   await first.locator("[data-editor-paper='true']").waitFor();
   assert.equal(rowsByOwner.get(firstOwner)[0].revision, 2);
+  const updates = received.filter(req => req.method === "PATCH");
+  assert.equal(updates.length, 2);
+  assert.ok(updates.every(req => req.url.searchParams.get("revision") === "eq.1"));
 
   const other = await openDevice(secondOwner);
   await other.goto(origin);
