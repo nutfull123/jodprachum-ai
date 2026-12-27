@@ -87,9 +87,8 @@ import { normalizeImportTitle } from "../../lib/file-names";
 import {
   copyNotebookFromBackup,
   getBackupImportTitle,
-  writeNotebookBackup,
 } from "../../lib/notebook-backup";
-import { readBackupForImport } from "../../lib/rust-backup";
+import { readBackupForImport, writeBackupForExport } from "../../lib/rust-backup";
 import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
 import { CustomTemplateModal } from "./CustomTemplateModal";
@@ -1172,7 +1171,8 @@ export function ShootNoteWorkspace({
       action: "ส่งออก",
     });
     if (!fileName) return;
-    const payload = writeNotebookBackup(activeNotebook);
+    const { payload, engine } = await writeBackupForExport(activeNotebook, window.location.search);
+    document.documentElement.dataset.shootnoteBackupWriter = engine;
     downloadTextFile(
       payload,
       fileName,

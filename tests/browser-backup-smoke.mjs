@@ -31,11 +31,13 @@ async function downloadBackup(name) {
 async function exercise(search, expected, { blocked = false, legacy = false } = {}) {
   page = await browser.newPage(context);
   page.setDefaultTimeout(20_000);
-  if (blocked) await page.route("**/wasm/backup-v1.json", route => route.abort());
+  if (blocked) await page.route("**/wasm/backup-v2.json", route => route.abort());
   await page.route("https://**", route => route.abort());
   await page.goto(origin + search);
   await page.getByText(starter, { exact: true }).first().click();
   const original = await downloadBackup("ไฟล์สำรองภาษาไทย");
+  assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-writer"), expected);
+  assert.equal(original.bytes.toString("utf8"), JSON.stringify(original.data, null, 2));
   assert.equal(original.data.format, "shootnote-v1");
   assert.equal(original.data.notebook.title, starter);
   assert.ok(original.data.notebook.items.length > 0);
@@ -57,6 +59,7 @@ async function exercise(search, expected, { blocked = false, legacy = false } = 
   await dialog.getByRole("button", { name: "นำเข้า", exact: true }).click();
 
   const imported = await downloadBackup("บันทึกอีกครั้ง");
+  assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-writer"), expected);
   assert.equal(imported.data.notebook.title, title);
   assert.notEqual(imported.data.notebook.id, original.data.notebook.id);
   for (const key of ["pages", "strokes", "items"]) {

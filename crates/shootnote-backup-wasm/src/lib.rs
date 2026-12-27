@@ -1,10 +1,11 @@
-use shootnote_backup::{MAX_BACKUP_BYTES, read_notebook_backup};
+use shootnote_backup::{MAX_BACKUP_BYTES, read_notebook_backup, write_notebook_backup};
 use std::cell::RefCell;
 
 #[derive(Default)]
 struct Input {
     bytes: Vec<u8>,
     span: Option<(usize, usize)>,
+    written: String,
 }
 
 thread_local! {
@@ -13,7 +14,7 @@ thread_local! {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn shootnote_backup_abi_version() -> u32 {
-    1
+    2
 }
 
 #[unsafe(no_mangle)]
@@ -44,6 +45,7 @@ pub extern "C" fn shootnote_backup_input_ptr() -> u32 {
 pub extern "C" fn shootnote_backup_validate(written: u32) -> u32 {
     INPUT.with_borrow_mut(|input| {
         input.span = None;
+        input.written.clear();
         if written as usize != input.bytes.len() {
             return 0;
         }
@@ -73,4 +75,39 @@ pub extern "C" fn shootnote_backup_output_offset() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn shootnote_backup_output_len() -> u32 {
     INPUT.with_borrow(|input| input.span.map_or(0, |(_, length)| length as u32))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn shootnote_backup_write(written: u32) -> u32 {
+    INPUT.with_borrow_mut(|input| {
+        input.span = None;
+        input.written.clear();
+        if written as usize != input.bytes.len() {
+            return 0;
+        }
+        let Ok(text) = std::str::from_utf8(&input.bytes) else {
+            return 0;
+        };
+        let Ok(result) = write_notebook_backup(text) else {
+            return 0;
+        };
+        input.written = result;
+        1
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn shootnote_backup_written_ptr() -> u32 {
+    INPUT.with_borrow(|input| {
+        if input.written.is_empty() {
+            return 0;
+        }
+        input.written.as_ptr() as u32
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn shootnote_backup_written_len() -> u32 {
+    INPUT.with_borrow(|input| input.written.len() as u32)
 }
