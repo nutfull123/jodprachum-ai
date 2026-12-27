@@ -10,6 +10,10 @@ on:
       - "Cargo.lock"
       - "src/lib/notebook-backup.ts"
       - "tests/generate-backup-reference.mjs"
+      - "tests/generate-api-config-reference.mjs"
+      - "src/lib/public-config.ts"
+      - "src/lib/cloud-store.ts"
+      - "src/app/api/config/route.ts"
       - "crates/**"
       - "tests/fixtures/**"
       - "tests/generate-centerline-reference.mjs"
@@ -139,6 +143,11 @@ jobs:
           reference="$RUNNER_TEMP/notebook-media-reference.jsonl"
           node --experimental-strip-types tests/generate-portable-media-reference.mjs "$reference"
           echo "SHOOTNOTE_MEDIA_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate TypeScript public config reference
+        run: |
+          reference="$RUNNER_TEMP/api-config-reference.jsonl"
+          node --experimental-strip-types tests/generate-api-config-reference.mjs "$reference"
+          echo "SHOOTNOTE_API_CONFIG_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
