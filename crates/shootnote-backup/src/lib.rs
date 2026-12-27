@@ -102,3 +102,9 @@ mod tests {
         );
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+mod writer;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use writer::write_notebook_backup;
