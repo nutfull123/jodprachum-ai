@@ -108,3 +108,9 @@ mod writer;
 
 #[cfg(any(not(target_arch = "wasm32"), feature = "writer"))]
 pub use writer::write_notebook_backup;
+
+#[cfg(not(target_arch = "wasm32"))]
+mod media;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use media::notebook_media_ids;
