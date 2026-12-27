@@ -168,18 +168,18 @@ jobs:
           node tests/wasm-hybrid-parity.mjs target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm "$RUNNER_TEMP/hybrid.pdf" "$RUNNER_TEMP/wasm-hybrid.pdf"
           python3 tests/verify-hybrid-pdf.py "$RUNNER_TEMP/wasm-hybrid.pdf"
           sha256sum target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm
-      - name: Verify hybrid web adapter and checked-in distribution
-        run: |
-          node --experimental-strip-types tests/wasm-hybrid-web-adapter.mjs target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm "$RUNNER_TEMP/web-hybrid.pdf"
-          pdfinfo "$RUNNER_TEMP/web-hybrid.pdf" | grep -E "^Pages: +2$"
-          pdfimages -list "$RUNNER_TEMP/web-hybrid.pdf"
-          pdftoppm -f 1 -l 1 -r 72 "$RUNNER_TEMP/web-hybrid.pdf" "$RUNNER_TEMP/web-hybrid"
       - name: Publish verified hybrid PDF WASM
         uses: actions/upload-artifact@v4
         with:
           name: shootnote-hybrid-wasm
           path: target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm
           if-no-files-found: error
+      - name: Verify hybrid web adapter and checked-in distribution
+        run: |
+          node --experimental-strip-types tests/wasm-hybrid-web-adapter.mjs target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm "$RUNNER_TEMP/web-hybrid.pdf"
+          pdfinfo "$RUNNER_TEMP/web-hybrid.pdf" | grep -E "^Pages: +2$"
+          pdfimages -list "$RUNNER_TEMP/web-hybrid.pdf"
+          pdftoppm -f 1 -l 1 -r 72 "$RUNNER_TEMP/web-hybrid.pdf" "$RUNNER_TEMP/web-hybrid"
       - name: Verify actual WASM against live SVG reference
         run: node tests/wasm-ink-parity.mjs target/wasm32-unknown-unknown/release/shootnote_wasm.wasm "$SHOOTNOTE_OUTLINE_FIXTURES"
       - name: Publish tested WASM artifact

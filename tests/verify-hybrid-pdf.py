@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zlib
 
 pdf = pathlib.Path(sys.argv[1])
 info = subprocess.check_output(["pdfinfo", "-f", "1", "-l", "3", str(pdf)], text=True)
@@ -16,8 +17,16 @@ rows = [line.split() for line in images.splitlines() if re.match(r"\s*\d+\s+\d+\
 assert len(rows) == 2 and [r[0] for r in rows] == ["1", "3"], images
 assert all(r[3:5] == ["320", "240"] for r in rows), images
 data = pdf.read_bytes()
-assert b"/RunLengthDecode" in data and b"/GS360 gs" in data and b" c\n" in data
+assert b"/FlateDecode" in data and b"/GS360 gs" in data and b" c\n" in data
 assert data.find(b"/Bg Do") < data.find(b"/GS1000 gs") < data.find(b"/GS360 gs")
+streams = list(re.finditer(rb"/Subtype /Image [^\n]+/Length (\d+) >>\nstream\n", data))
+assert len(streams) == 2
+colors = (b"\xff\x00\x00", b"\x00\xff\x00", b"\x00\x00\xff", b"\xff\xff\xff")
+rgb = (colors[0] * 160 + colors[1] * 160) * 120 + (colors[2] * 160 + colors[3] * 160) * 120
+for stream in streams:
+    size = int(stream.group(1))
+    assert size < len(rgb) // 10, size
+    assert zlib.decompress(data[stream.end():stream.end() + size]) == rgb
 with tempfile.TemporaryDirectory() as tmp:
     for dpi in (72, 288):
         for page in (1, 2, 3):

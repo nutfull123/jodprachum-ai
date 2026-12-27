@@ -11,7 +11,7 @@ async function open(search,starter=false,blocked=false){
  page.setDefaultTimeout(20000);
  page.on("pageerror",error=>console.log("Browser error:",error.message));
  await page.route("https://**",route=>route.abort());
- if(blocked)await page.route(blocked==="hybrid"?"**/wasm/hybrid-v1.json":"**/wasm/pdf-v1.json",route=>route.abort());
+ if(blocked)await page.route(blocked==="hybrid"?"**/wasm/hybrid-v2.json":"**/wasm/pdf-v1.json",route=>route.abort());
  await page.goto(origin+search,{waitUntil:"domcontentloaded"});
  await page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().waitFor();
  if(starter)await page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().click();
@@ -43,8 +43,10 @@ async function check(page,expected,name){
   assert.ok(!content.includes("/Subtype /Image"));
   assert.ok(content.includes("/GS1000 gs")&&content.includes(" c\n"),"Actual drawn vector ink missing");
  }else if(expected==="rust-hybrid"){
-  assert.ok(content.includes("/Subtype /Image")&&content.includes("/RunLengthDecode")&&content.includes("/Bg Do"),"Hybrid RGB layer missing");
+  assert.ok(content.includes("/Subtype /Image")&&content.includes("/FlateDecode")&&content.includes("/Bg Do"),"Hybrid RGB layer missing");
   assert.ok(content.includes("/GS1000 gs")&&content.includes(" c\n"),"Hybrid vector ink missing");
+  // The same notebook exported at 6,368,486 bytes before Deflate.
+  assert.ok(bytes.length < 1_000_000, `Expected hybrid download under 1 MB, got ${bytes.length} bytes`);
  }else assert.ok(content.includes("/Subtype /Image"),"Raster fallback image missing");
  console.log("PDF browser download passed",expected,name,bytes.length);
  await page.close();
