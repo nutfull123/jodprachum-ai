@@ -19,7 +19,6 @@ pub enum RenderError {
     InvalidPath,
 }
 
-pub mod hybrid;
 pub mod paper;
 pub use paper::Paper;
 use paper::{paper_primitives, Primitive};
@@ -309,3 +308,7 @@ mod tests {
         assert_eq!(build_vector_pdf(&[page]), Err(RenderError::InvalidPage));
     }
 }
+
+// Native-only prototype until the hybrid WASM ABI is separately verified.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hybrid;
