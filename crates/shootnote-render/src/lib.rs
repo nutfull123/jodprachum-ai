@@ -19,6 +19,7 @@ pub enum RenderError {
     InvalidPath,
 }
 
+pub mod hybrid;
 pub mod paper;
 pub use paper::Paper;
 use paper::{paper_primitives, Primitive};
