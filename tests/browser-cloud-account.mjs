@@ -121,6 +121,44 @@ try {
   assert.equal(updates.length, 2);
   assert.ok(updates.every(req => req.url.searchParams.get("revision") === "eq.1"));
 
+  await first.goto(origin);
+  const choosing = first.waitForEvent("filechooser");
+  await first.getByTitle("นำเข้าไฟล์สำรอง .shootnote", { exact: true }).click();
+  const attachmentNote = {
+    format: "shootnote-v1",
+    notebook: {
+      id: "attached-original", title: "สมุดพร้อมไฟล์แนบ", kind: "notebook", paperTemplate: "blank", pageHeight: 1000,
+      createdAt: 1, updatedAt: 1, metaUpdatedAt: 1, strokes: [],
+      items: [{ id: "file", type: "file", x: 10, y: 20, width: 120, height: 64, zIndex: 0,
+        title: "ไฟล์ไทย", fileName: "ไฟล์ไทย.txt", mimeType: "text/plain", mediaBlobId: "original", updatedAt: 1 }],
+    },
+    portableMedia: [{ id: "original", mimeType: "text/plain", fileName: "ไฟล์ไทย.txt", base64: "ACr/" }],
+  };
+  await (await choosing).setFiles({ name: "ไฟล์แนบ.shootnote.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(attachmentNote)) });
+  await first.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" }).getByRole("button", { name: "นำเข้า", exact: true }).click();
+  await first.locator("[data-editor-paper='true']").waitFor();
+  await openPanel(first);
+  await first.getByRole("button", { name: "บันทึกสมุดนี้ขึ้นคลาวด์" }).click();
+  await first.getByText("บันทึกสมุดขึ้นคลาวด์แล้ว", { exact: true }).waitFor();
+  const uploaded = rowsByOwner.get(firstOwner).find(row => row.payload.title === attachmentNote.notebook.title);
+  const firstAttachment = uploaded.payload.notebook.portableMedia[0];
+  assert.equal(firstAttachment.base64, "ACr/");
+  assert.notEqual(firstAttachment.id, "original");
+  await second.goto(origin);
+  await openPanel(second);
+  await second.getByRole("button", { name: "ดูสมุดบนคลาวด์" }).click();
+  await second.getByRole("button", { name: "เปิดสำเนา · " + attachmentNote.notebook.title, exact: true }).click();
+  await second.getByText("เปิดเป็นสำเนาในเครื่องแล้ว", { exact: true }).waitFor();
+  await second.getByRole("button", { name: "บันทึกสมุดนี้ขึ้นคลาวด์" }).click();
+  await second.getByText("บันทึกสมุดขึ้นคลาวด์แล้ว", { exact: true }).waitFor();
+  const secondAttachment = uploaded.payload.notebook.portableMedia[0];
+  assert.equal(secondAttachment.base64, firstAttachment.base64);
+  assert.equal(secondAttachment.sha256, firstAttachment.sha256);
+  assert.notEqual(secondAttachment.id, firstAttachment.id);
+  assert.equal(uploaded.revision, 2);
+  console.log("Cloud attachment round trip passed: exact bytes across two browser contexts");
+
   const other = await openDevice(secondOwner);
   await other.goto(origin);
   await openPanel(other);
