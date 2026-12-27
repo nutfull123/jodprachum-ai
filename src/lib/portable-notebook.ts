@@ -3,7 +3,14 @@ import type { ShootNotebook } from "../types/notebook.ts";
 const MAX_BYTES = 16 * 1024 * 1024;
 const MAX_MEDIA = 128;
 export type BackupMedia = { id: string; blob: Blob; mimeType: string; fileName: string };
-type WireMedia = Omit<BackupMedia, "blob"> & { base64: string };
+type WireMedia = Omit<BackupMedia, "blob"> & { base64: string; sha256: string };
+
+export class PortableMediaIntegrityError extends Error {}
+
+async function checksum(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
 
 export function getNotebookMediaIds(notebook: ShootNotebook): string[] {
   const ids = new Set<string>();
@@ -39,23 +46,28 @@ export async function addPortableMedia(
     total += record.blob.size;
     if (total > MAX_BYTES) throw new Error("ไฟล์แนบรวมเกิน 16 MiB จึงยังไม่ได้ส่งออกไฟล์สำรอง");
     const { mimeType, fileName, blob } = record;
-    portableMedia.push({ id, mimeType, fileName, base64: encode(new Uint8Array(await blob.arrayBuffer())) });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    portableMedia.push({ id, mimeType, fileName, base64: encode(bytes), sha256: await checksum(bytes) });
   }
   if (!payload.endsWith("\n}")) throw new Error("รูปแบบไฟล์สำรองไม่ถูกต้อง");
   const mediaJson = JSON.stringify(portableMedia, null, 2).replace(/\n/g, "\n  ");
-  return payload.slice(0, -2) + ',\n  "portableMedia": ' + mediaJson + "\n}";
+  return payload.slice(0, -2) + ',\n  "portableMediaVersion": 1,\n  "portableMedia": ' + mediaJson + "\n}";
 }
 
-export function restorePortableMedia(
+export async function restorePortableMedia(
   raw: string,
   notebook: ShootNotebook,
   newId: () => string,
-): { notebook: ShootNotebook; media: BackupMedia[] } {
-  // The exported field has this literal key; ordinary backups take the original path.
-  if (!raw.includes('"portableMedia"')) return { notebook, media: [] };
+): Promise<{ notebook: ShootNotebook; media: BackupMedia[] }> {
+  // Escaped JSON property names also resolve to the same reserved fields.
+  if (!raw.includes('"portableMedia') && !raw.includes("\\u")) return { notebook, media: [] };
   const archive = JSON.parse(raw);
-  if (!Object.prototype.hasOwnProperty.call(archive, "portableMedia") || !archive.notebook) {
-    return { notebook, media: [] };
+  if (!archive?.notebook) return { notebook, media: [] };
+  const hasMedia = Object.prototype.hasOwnProperty.call(archive, "portableMedia");
+  const hasVersion = Object.prototype.hasOwnProperty.call(archive, "portableMediaVersion");
+  if (!hasMedia && !hasVersion) return { notebook, media: [] };
+  if (hasVersion && archive.portableMediaVersion !== 1) {
+    throw new PortableMediaIntegrityError("เวอร์ชันไฟล์แนบในไฟล์สำรองนี้ยังไม่รองรับ");
   }
 
   const entries: unknown = archive.portableMedia;
@@ -76,9 +88,15 @@ export function restorePortableMedia(
     const binary = atob(entry.base64);
     total += binary.length;
     if (total > MAX_BYTES) throw new Error("ไฟล์แนบรวมเกิน 16 MiB");
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    if (hasVersion || Object.prototype.hasOwnProperty.call(entry, "sha256")) {
+      if (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256) ||
+          entry.sha256 !== await checksum(bytes)) {
+        throw new PortableMediaIntegrityError("ไฟล์แนบในไฟล์สำรองเสียหาย จึงยังไม่นำเข้าสมุด");
+      }
+    }
     const id = newId();
     idMap.set(entry.id, id);
-    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
     // Imported binary files with active document types stay downloadable.
     const type = /^(?:image\/(?:png|jpeg|gif|webp|avif|bmp)|audio\/[\w.+-]+|video\/[\w.+-]+|application\/pdf|text\/plain)$/i.test(entry.mimeType)
       ? entry.mimeType : "application/octet-stream";

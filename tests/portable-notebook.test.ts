@@ -17,7 +17,7 @@ test("preserves the exact legacy output for notes without local media", async ()
   const empty = { ...note, items: [], pages: [] };
   const original = writeNotebookBackup(empty);
   assert.equal(await addPortableMedia(original, empty, async () => { throw Error("unexpected lookup"); }), original);
-  assert.deepEqual(restorePortableMedia(original, empty, () => "new"), { notebook: empty, media: [] });
+  assert.deepEqual(await restorePortableMedia(original, empty, () => "new"), { notebook: empty, media: [] });
 });
 
 test("round-trips a binary once and remaps both references on the destination", async () => {
@@ -25,7 +25,7 @@ test("round-trips a binary once and remaps both references on the destination", 
   const raw = await addPortableMedia(writeNotebookBackup(note), note, async () => { loads++; return record; });
   assert.equal(loads, 1);
   assert.equal(JSON.parse(raw).format, "shootnote-v1");
-  const restored = restorePortableMedia(raw, note, () => "copied");
+  const restored = await restorePortableMedia(raw, note, () => "copied");
   assert.equal(restored.notebook.items[0].mediaBlobId, "copied");
   assert.equal(restored.notebook.pages?.[0].backgroundImageBlobId, "copied");
   assert.equal(restored.media[0].fileName, "รูป.png");
@@ -36,8 +36,31 @@ test("round-trips a binary once and remaps both references on the destination", 
 test("rejects missing, mismatched, corrupt and oversized files", async () => {
   await assert.rejects(addPortableMedia(writeNotebookBackup(note), note, async () => null), /หาไฟล์แนบ/);
   const raw = await addPortableMedia(writeNotebookBackup(note), note, async () => record);
-  assert.throws(() => restorePortableMedia(raw.replace('"base64": "ACiA/w=="', '"base64": "!"'), note, () => "n"));
-  assert.throws(() => restorePortableMedia(raw.replace('"id": "local"', '"id": "other"'), note, () => "n"));
+  await assert.rejects(() => restorePortableMedia(raw.replace('"base64": "ACiA/w=="', '"base64": "!"'), note, () => "n"));
+  await assert.rejects(() => restorePortableMedia(raw.replace('"id": "local"', '"id": "other"'), note, () => "n"));
   const large = new Blob([new Uint8Array(16 * 1024 * 1024 + 1)]);
   await assert.rejects(addPortableMedia(writeNotebookBackup(note), note, async () => ({ ...record, blob: large })), /16 MiB/);
+});
+
+test("new archives reject changed attachment bytes or missing digests", async () => {
+  const raw = await addPortableMedia(writeNotebookBackup(note), note, async () => record);
+  const archive = JSON.parse(raw);
+  assert.equal(archive.portableMediaVersion, 1);
+  assert.match(archive.portableMedia[0].sha256, /^[a-f0-9]{64}$/);
+  const changed = structuredClone(archive);
+  changed.portableMedia[0].base64 = "ACiA/g==";
+  await assert.rejects(restorePortableMedia(JSON.stringify(changed), note, () => "n"), /เสียหาย/);
+  delete changed.portableMedia[0].sha256;
+  await assert.rejects(restorePortableMedia(JSON.stringify(changed), note, () => "n"), /เสียหาย/);
+  await assert.rejects(restorePortableMedia(JSON.stringify({ ...archive, portableMediaVersion: 100 }), note, () => "n"), /เวอร์ชัน/);
+});
+
+test("legacy portable backups remain readable, with escaped metadata keys", async () => {
+  const raw = await addPortableMedia(writeNotebookBackup(note), note, async () => record);
+  const archive = JSON.parse(raw);
+  delete archive.portableMediaVersion;
+  delete archive.portableMedia[0].sha256;
+  const escaped = JSON.stringify(archive).replace('"portableMedia"', '"portable\\u004dedia"');
+  const restored = await restorePortableMedia(escaped, note, () => "legacy");
+  assert.deepEqual(new Uint8Array(await restored.media[0].blob.arrayBuffer()), data);
 });

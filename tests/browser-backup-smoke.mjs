@@ -93,12 +93,34 @@ async function verifyPortableBackup({ blocked = false } = {}) {
   await dialog.getByRole("button", { name: "นำเข้า", exact: true }).click();
   const copy = await downloadBackup("สำรองพร้อมไฟล์แนบ");
   assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-media"), blocked ? "typescript" : "rust");
+  assert.equal(copy.data.portableMediaVersion, 1);
   const media = copy.data.portableMedia[0];
+  assert.match(media.sha256, /^[a-f0-9]{64}$/);
   assert.equal(media.base64, envelope.portableMedia[0].base64);
   assert.equal(media.fileName, envelope.portableMedia[0].fileName);
   assert.equal(copy.data.notebook.items[0].mediaBlobId, media.id);
   assert.notEqual(media.id, "original-blob");
   console.log("Portable backup browser restore passed:", blocked ? "typescript-fallback" : "rust");
+  await page.close();
+  if (blocked) return;
+
+  page = await browser.newPage(context);
+  page.setDefaultTimeout(20_000);
+  await page.route("https://**", route => route.abort());
+  await page.goto(origin + "?backup-engine=rust");
+  const corrupt = structuredClone(copy.data);
+  corrupt.notebook.title = "สมุดไฟล์แนบเสียหาย";
+  corrupt.portableMedia[0].base64 = "AAH+/g==";
+  const corruptChooser = page.waitForEvent("filechooser");
+  await page.getByTitle("นำเข้าไฟล์สำรอง .shootnote", { exact: true }).click();
+  await (await corruptChooser).setFiles({ name: "เสียหาย.shootnote.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(corrupt)) });
+  const corruptDialog = page.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" });
+  await corruptDialog.getByRole("button", { name: "นำเข้า", exact: true }).click();
+  await page.getByText("ไฟล์แนบในไฟล์สำรองเสียหาย จึงยังไม่นำเข้าสมุด", { exact: true }).waitFor();
+  assert.equal(await page.getByText(corrupt.notebook.title, { exact: true }).count(), 0);
+  assert.equal(await page.locator("[data-editor-paper='true']").count(), 0);
+  console.log("Portable backup browser integrity passed: changed attachment rejected");
   await page.close();
 }
 
