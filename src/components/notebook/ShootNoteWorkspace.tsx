@@ -90,7 +90,7 @@ import {
   copyNotebookFromBackup,
   getBackupImportTitle,
 } from "../../lib/notebook-backup";
-import { addPortableMedia, restorePortableMedia } from "../../lib/portable-notebook";
+import { addPortableMedia, PortableMediaIntegrityError, restorePortableMedia } from "../../lib/portable-notebook";
 import { readBackupForImport, writeBackupForExport } from "../../lib/rust-backup";
 import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
@@ -1201,7 +1201,7 @@ export function ShootNoteWorkspace({
       });
       if (!title) return;
       const now = Date.now();
-      const restored = restorePortableMedia(raw, nb, () => crypto.randomUUID());
+      const restored = await restorePortableMedia(raw, nb, () => crypto.randomUUID());
       const imported = copyNotebookFromBackup(restored.notebook, {
         title,
         folderId: currentFolderId ?? null,
@@ -1215,8 +1215,8 @@ export function ShootNoteWorkspace({
       onUpsertNotebook(imported);
       onSelectNotebook(imported.id);
       showNotice(`นำเข้าสมุด "${title}" แล้ว`);
-    } catch {
-      showNotice("ไม่สามารถนำเข้าไฟล์สำรอง ShootNote ได้");
+    } catch (error) {
+      showNotice(error instanceof PortableMediaIntegrityError ? error.message : "ไม่สามารถนำเข้าไฟล์สำรอง ShootNote ได้");
     }
   };
 
