@@ -12,6 +12,7 @@ import { getShapeSvgPath } from "./shape-svg";
 import { getMediaBlob } from "./storage";
 import { getRasterDimensions, HIGH_QUALITY_SCALE } from "./export-quality";
 import { buildRasterPdf, type RasterPdfPage } from "./raster-pdf";
+import { tryRustPdf, wantsRustPdf } from "./rust-pdf";
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -418,6 +419,16 @@ export async function exportNotebookToPdf(
   fileName?: string
 ): Promise<void> {
   const pages = ensureNotebookPages(notebook);
+  const name = fileName ?? `${sanitizeFileName(notebook.title)}.pdf`;
+  const rust = wantsRustPdf(window.location.search);
+  if (rust) {
+    const vector = await tryRustPdf(notebook, pages);
+    if (vector) {
+      document.documentElement.dataset.shootnotePdfEngine = "rust";
+      downloadPdf(vector, name);
+      return;
+    }
+  }
   const rendered: RasterPdfPage[] = [];
   for (let i = 0; i < pages.length; i += 1) {
     const { width, height } = resolvePageDimensions(pages[i]);
@@ -432,10 +443,15 @@ export async function exportNotebookToPdf(
     }
   }
   const blob = buildRasterPdf(rendered);
+  document.documentElement.dataset.shootnotePdfEngine = rust ? "raster-fallback" : "raster";
+  downloadPdf(blob, name);
+}
+
+function downloadPdf(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = fileName ?? `${sanitizeFileName(notebook.title)}.pdf`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
