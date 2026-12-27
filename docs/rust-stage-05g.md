@@ -1,0 +1,5 @@
+# Stage 05G — opt-in hybrid PDF browser path
+
+Base: c5f47cf2cbb8d48647301cfe61186279875c1e6b. Existing vector-only path and default raster stay unchanged. Mixed pages use existing high-resolution canvas without ink, with opaque RGB strips copied into the separate hybrid WASM. Pure paper/ink pages still use vector geometry. No new external service. On missing asset, unsupported content, nonopaque or failed canvas, aggregate capacity limit or rejected ABI, the entire export uses the original raster path. No storage or backup schema migration.
+
+Acceptance: exact tested distribution from stage 05F, actual WASM integration, planner failure fixtures, PDF header/image/vector checks and Poppler, browser download through starter with Thai file name and vector strokes; default and blocked WASM fallback; prior Rust/TS and browser gates; Vercel. Manual Safari/iPad gate remains separate. The raster layer is not selectable PDF text. The 40 MB RGB aggregate and 35 MB PDF bounds are deliberate safety limits; very large mixed books fall back.

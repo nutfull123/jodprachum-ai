@@ -7,18 +7,33 @@ export type VectorPage = { width: number; height: number; paper: number; strokes
 
 /** Conservatively use the vector engine only where no content can be lost. */
 export function planVectorPdf(notebook: ShootNotebook, pages: NotebookPage[]): VectorPage[] | null {
+  return planPdf(notebook,pages,false)?.map(({width,height,paper,strokes})=>({width,height,paper,strokes})) ?? null;
+}
+
+export type HybridPage = VectorPage & { layer: boolean };
+export function planHybridPdf(notebook: ShootNotebook, pages: NotebookPage[]): HybridPage[] | null {
+  const plan = planPdf(notebook,pages,true);
+  return plan?.some(p=>p.layer) ? plan : null;
+}
+
+function planPdf(notebook: ShootNotebook, pages: NotebookPage[], hybrid: boolean): HybridPage[] | null {
   if (!pages.length || pages.length > 64 || notebook.quickBody ||
       !Array.isArray(notebook.items) || !Array.isArray(notebook.strokes) ||
-      notebook.items.some(item => !item.deleted) ||
+      (!hybrid && (notebook.items.some(item => !item.deleted) ||
       pages.some(page => page.customTemplateId || page.backgroundImageDataUrl ||
-        page.backgroundImageBlobId || page.paperSize === "pdf_custom")) return null;
-  const result: VectorPage[] = [];
+        page.backgroundImageBlobId || page.paperSize === "pdf_custom")))) return null;
+  const result: HybridPage[] = [];
   let totalPoints = 0, totalStrokes = 0, totalDots = 0;
   const ids = new Set(pages.map(page => page.id));
   if (ids.size !== pages.length || notebook.strokes.some(s => !s.deleted && s.pageId && !ids.has(s.pageId))) return null;
+  if (hybrid && notebook.items.some(item=>!item.deleted && ((item.pageId && !ids.has(item.pageId)) ||
+    !["text","sticky","sticker","shape","image","meeting_card","file","link","youtube","table"].includes(item.type) ||
+    (item.type === "image" && !item.dataUrl)))) return null;
   for (const [idx, page] of pages.entries()) {
     const {width, height} = resolvePageDimensions(page);
-    const paper = PAPERS.indexOf(page.paperTemplate);
+    const layer = hybrid && Boolean(page.customTemplateId || page.backgroundImageDataUrl || page.backgroundImageBlobId ||
+      page.paperSize === "pdf_custom" || notebook.items.some(item=>!item.deleted && (item.pageId ? item.pageId === page.id : idx === 0)));
+    const paper = layer ? 0 : PAPERS.indexOf(page.paperTemplate);
     if (paper === -1 || !Number.isFinite(width) || !Number.isFinite(height) ||
         width < 1 || height < 1 || width > 4000 || height > 4000) return null;
     if (paper === 3 || paper === 8) totalDots += (Math.ceil(width / 24) - 1) * (Math.ceil(height / 24) - 1);
@@ -41,7 +56,7 @@ export function planVectorPdf(notebook: ShootNotebook, pages: NotebookPage[]): V
       strokes.push({size:s.size, tool:s.tool === "pen" ? 0 : 1, stylus:s.isStylus ? 1 : 0,
         rgb:parseInt(s.color.slice(1),16), alpha, points:s.points});
     }
-    result.push({width,height,paper,strokes});
+    result.push({width,height,paper,strokes,layer});
   }
   return result;
 }
