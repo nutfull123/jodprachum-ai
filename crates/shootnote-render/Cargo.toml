@@ -6,3 +6,6 @@ publish = false
 
 [dependencies]
 shootnote-core = { path = "../shootnote-core" }
+
+[features]
+hybrid = []

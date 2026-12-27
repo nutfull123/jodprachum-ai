@@ -24,6 +24,7 @@ on:
       - "tests/verify-vector-paper.py"
       - "tests/verify-hybrid-pdf.py"
       - "tests/wasm-pdf-parity.mjs"
+      - "tests/wasm-hybrid-parity.mjs"
       - "tests/wasm-pdf-web-adapter.mjs"
       - "tests/browser-pdf-smoke.mjs"
       - "src/lib/rust-pdf.ts"
@@ -157,6 +158,19 @@ jobs:
         with:
           name: shootnote-pdf-wasm
           path: target/wasm32-unknown-unknown/release/shootnote_pdf_wasm.wasm
+          if-no-files-found: error
+      - name: Build pinned hybrid PDF WASM
+        run: CARGO_PROFILE_RELEASE_STRIP=true CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo +1.101.0 build --release --target wasm32-unknown-unknown --locked -p shootnote-hybrid-wasm
+      - name: Verify actual hybrid WASM
+        run: |
+          node tests/wasm-hybrid-parity.mjs target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm "$RUNNER_TEMP/hybrid.pdf" "$RUNNER_TEMP/wasm-hybrid.pdf"
+          python3 tests/verify-hybrid-pdf.py "$RUNNER_TEMP/wasm-hybrid.pdf"
+          sha256sum target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm
+      - name: Publish verified hybrid PDF WASM
+        uses: actions/upload-artifact@v4
+        with:
+          name: shootnote-hybrid-wasm
+          path: target/wasm32-unknown-unknown/release/shootnote_hybrid_wasm.wasm
           if-no-files-found: error
       - name: Verify actual WASM against live SVG reference
         run: node tests/wasm-ink-parity.mjs target/wasm32-unknown-unknown/release/shootnote_wasm.wasm "$SHOOTNOTE_OUTLINE_FIXTURES"
