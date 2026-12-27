@@ -1,7 +1,7 @@
 //! Experimental scalar ABI for building vector PDF in the browser.
 //! No raw pointers cross the boundary; all writes are synchronous.
 use shootnote_core::{centerline::InputPoint, pen_input::InkTool};
-use shootnote_render::{build_vector_pdf, Ink, Page, Paper};
+use shootnote_render::{Ink, Page, Paper, build_vector_pdf};
 use std::cell::RefCell;
 
 const MAX_PAGES: usize = 64;
