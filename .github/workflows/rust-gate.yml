@@ -23,6 +23,9 @@ on:
       - "tests/verify-vector-pdf.py"
       - "tests/verify-vector-paper.py"
       - "tests/wasm-pdf-parity.mjs"
+      - "tests/wasm-pdf-web-adapter.mjs"
+      - "tests/browser-pdf-smoke.mjs"
+      - "src/lib/rust-pdf.ts"
       - "tests/generate-vector-paper-reference.mjs"
       - "src/lib/slide-export.ts"
       - "public/wasm/**"
@@ -140,6 +143,11 @@ jobs:
           python3 tests/verify-vector-pdf.py "$RUNNER_TEMP/wasm-vector.pdf"
           python3 tests/verify-vector-paper.py "$RUNNER_TEMP/wasm-paper.pdf"
           sha256sum target/wasm32-unknown-unknown/release/shootnote_pdf_wasm.wasm
+      - name: Verify distribution and web PDF adapter
+        run: |
+          node --experimental-strip-types tests/wasm-pdf-web-adapter.mjs target/wasm32-unknown-unknown/release/shootnote_pdf_wasm.wasm "$RUNNER_TEMP/web-vector.pdf"
+          cmp "$RUNNER_TEMP/vector.pdf" "$RUNNER_TEMP/web-vector.pdf"
+          python3 tests/verify-vector-pdf.py "$RUNNER_TEMP/web-vector.pdf"
       - name: Publish verified PDF WASM
         uses: actions/upload-artifact@v4
         with:
@@ -165,7 +173,7 @@ jobs:
         timeout-minutes: 5
         run: npm run build
       - name: Browser integration smoke test
-        timeout-minutes: 5
+        timeout-minutes: 9
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
           server=$!
@@ -174,3 +182,4 @@ jobs:
           for i in $(seq 1 20); do if curl --max-time 5 -fsS http://127.0.0.1:3010/ >/dev/null; then ready=1; break; fi; sleep 2; done
           test "$ready" = 1
           node tests/browser-ink-smoke.mjs
+          node tests/browser-pdf-smoke.mjs
