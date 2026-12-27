@@ -138,12 +138,16 @@ function CloudLibrary({ session, notebook, onOpenNotebook }: Props & { session: 
       ? client.from(table).update({ payload }).eq("user_id", accountId).eq("notebook_id", notebookId)
           .eq("revision", link.revision).not("payload", "is", null)
       : client.from(table).insert({ notebook_id: notebookId, payload });
-    const { data, error } = await query.select("revision").maybeSingle();
-    if (error) throw new Error("บันทึกสมุดขึ้นคลาวด์ไม่สำเร็จ");
-    if (!data || !Number.isSafeInteger(data.revision)) {
+    // A filtered update can legitimately affect zero rows when another device saved first.
+    const { data, error } = await query.select("revision");
+    if (error || !data) throw new Error("บันทึกสมุดขึ้นคลาวด์ไม่สำเร็จ");
+    if (link && data.length === 0) {
       throw new Error("มีฉบับใหม่กว่าบนคลาวด์ กรุณาเปิดฉบับล่าสุดจากรายการ สมุดในเครื่องยังอยู่");
     }
-    localStorage.setItem(storageKey, JSON.stringify({ notebookId, revision: data.revision }));
+    if (data.length !== 1 || !Number.isSafeInteger(data[0].revision)) {
+      throw new Error("ไม่ได้รับเลขฉบับสมุดจากคลาวด์");
+    }
+    localStorage.setItem(storageKey, JSON.stringify({ notebookId, revision: data[0].revision }));
     await refresh();
     setMessage("บันทึกสมุดขึ้นคลาวด์แล้ว");
   }
