@@ -85,7 +85,7 @@ export async function tryHybridPdf(notebook:ShootNotebook,pages:NotebookPage[],p
     const timer=setTimeout(()=>controller.abort(),5000);
     let artifact;
     try{
-      const r=await fetch("/wasm/hybrid-v1.json",{cache:"force-cache",signal:controller.signal});
+      const r=await fetch("/wasm/hybrid-v2.json",{cache:"force-cache",signal:controller.signal});
       if(!r.ok)return null;
       artifact=await r.json();
     }finally{clearTimeout(timer);}

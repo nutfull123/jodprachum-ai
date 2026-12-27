@@ -4,7 +4,7 @@ import {createHash} from "node:crypto";
 import {planVectorPdf,planHybridPdf} from "../src/lib/rust-pdf.ts";
 import {renderHybridPdf} from "../src/lib/rust-hybrid-pdf.ts";
 const [compiled,output]=process.argv.slice(2);
-const artifact=JSON.parse(readFileSync("public/wasm/hybrid-v1.json","utf8"));
+const artifact=JSON.parse(readFileSync("public/wasm/hybrid-v2.json","utf8"));
 const data=Buffer.from(artifact.base64,"base64");
 assert.deepEqual(data,readFileSync(compiled));
 assert.equal(createHash("sha256").update(data).digest("hex"),artifact.sha256);

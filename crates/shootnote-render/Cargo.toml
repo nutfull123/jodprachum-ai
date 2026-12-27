@@ -7,5 +7,11 @@ publish = false
 [dependencies]
 shootnote-core = { path = "../shootnote-core" }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+miniz_oxide = { version = "=0.8.9", default-features = false, features = ["with-alloc"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+miniz_oxide = { version = "=0.8.9", optional = true, default-features = false, features = ["with-alloc"] }
+
 [features]
-hybrid = []
+hybrid = ["dep:miniz_oxide"]
