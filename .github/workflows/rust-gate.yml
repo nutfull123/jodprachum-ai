@@ -38,6 +38,7 @@ on:
       - "src/lib/file-names.ts"
       - "tests/notebook-backup.test.ts"
       - "tests/portable-notebook.test.ts"
+      - "tests/generate-portable-media-reference.mjs"
       - "src/lib/portable-notebook.ts"
       - "src/lib/storage.ts"
       - "src/app/manifest.ts"
@@ -133,6 +134,11 @@ jobs:
           reference="$RUNNER_TEMP/notebook-backup-reference.jsonl"
           node --experimental-strip-types tests/generate-backup-reference.mjs "$reference"
           echo "SHOOTNOTE_BACKUP_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate TypeScript local media reference
+        run: |
+          reference="$RUNNER_TEMP/notebook-media-reference.jsonl"
+          node --experimental-strip-types tests/generate-portable-media-reference.mjs "$reference"
+          echo "SHOOTNOTE_MEDIA_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
