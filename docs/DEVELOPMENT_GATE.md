@@ -147,3 +147,9 @@ cargo test --workspace --locked
 ## Stage 05E: native hybrid PDF
 - Render correctly oriented opaque RGB8 underlays losslessly with PDF RunLengthDecode, preserve vector ink and transparency above the underlay, and preserve pure vector pages within mixed documents. Validate layer dimensions, exact byte length and total budget before writing. Do not change legacy vector output or existing WASM ABI.
 - Independent Poppler checks on 3-page/mixed-size example at 72/288 DPI: two image objects only on their intended pages; four quadrant colors, no-ink background, vector ink and highlighter composition, correct MediaBoxes. Roundtrip binary packet boundaries, reject invalid dimensions and mismatched lengths, require pure-vector byte equality and all previous CI gates. No browser integration or text font embedding in this step.
+
+- Stage 05E PASS (ebebf58f081e6cb2c4c19148c5e205e7575473eb; [CI 52062557072](https://github.com/nutfull123/jodprachum-ai/actions/runs/52062557072)): independent hybrid 3-page visual checks, binary roundtrips, previous browser/CI and unchanged PDF WASM SHA-256. PR #18 merged. Native only.
+
+## Stage 05F: separate hybrid PDF WASM
+- Separate crate, same pinned toolchain, keep deployed v1 ink/PDF assets byte-identical. Hybrid feature enabled only for new WASM. Bounds: 64 pages, 20k points, 10k strokes, 50k dots, 40 MB total opaque RGB underlays, 35 MB output. Exact-size, owned RGB staging Vec is exposed only as a WASM linear-memory offset; JS must copy synchronously within bounds and commit exact length before further operations; no pointer input or unsafe dereference. Copy result before mutation. Invalid, unfinished or duplicate layers poison doc, no stale output.
+- Actual WASM byte parity against native mixed example, independent Poppler checks and state/capacity tests. Publish verified binary; no web export activation yet.

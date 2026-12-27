@@ -7,6 +7,14 @@ name = "shootnote-core"
 version = "0.1.0"
 
 [[package]]
+name = "shootnote-hybrid-wasm"
+version = "0.1.0"
+dependencies = [
+ "shootnote-core",
+ "shootnote-render",
+]
+
+[[package]]
 name = "shootnote-pdf-wasm"
 version = "0.1.0"
 dependencies = [
