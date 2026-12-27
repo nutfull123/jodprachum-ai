@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {planVectorPdf,planHybridPdf} from "../src/lib/rust-pdf.ts";
+import {renderHybridPdf} from "../src/lib/rust-hybrid-pdf.ts";
+const [compiled,output]=process.argv.slice(2);
+const artifact=JSON.parse(readFileSync("public/wasm/hybrid-v1.json","utf8"));
+const data=Buffer.from(artifact.base64,"base64");
+assert.deepEqual(data,readFileSync(compiled));
+assert.equal(createHash("sha256").update(data).digest("hex"),artifact.sha256);
+assert.equal(artifact.abiVersion,1);
+const bytes=Uint8Array.from(data).buffer;
+const page={id:"p1",paperTemplate:"lined",pageWidth:400,pageHeight:300,order:0,updatedAt:0};
+const p2={...page,id:"p2",paperTemplate:"blank",pageWidth:300,pageHeight:400,order:1};
+const item={type:"text",text:"ภาษาไทย",pageId:"p1"};
+const stroke={id:"s",pageId:"p1",tool:"pen",size:12,color:"#000000",opacity:1,isStylus:true,points:[[50,100,0.5],[180,100,0.5]],updatedAt:0};
+const nb={items:[item],strokes:[stroke]};
+const plan=planHybridPdf(nb,[page,p2]);
+assert.ok(plan);
+assert.deepEqual(plan.map(p=>p.layer),[true,false]);
+assert.equal(planVectorPdf(nb,[page,p2]),null);
+assert.equal(planHybridPdf({...nb,items:[]},[page,p2]),null);
+assert.equal(planHybridPdf({...nb,items:[{...item,pageId:"missing"}]},[page,p2]),null);
+assert.equal(planHybridPdf({...nb,items:[{type:"video"}]},[page,p2]),null);
+assert.equal(planHybridPdf({...nb,items:[{type:"image",mediaBlobId:"unresolved"}]},[page,p2]),null);
+assert.equal(planHybridPdf({...nb,quickBody:"preserve"},[page,p2]),null);
+assert.equal(planHybridPdf({...nb,strokes:[{...stroke,color:"red"}]},[page,p2]),null);
+assert.deepEqual(planHybridPdf({...nb,items:[]},[page,{...p2,backgroundImageBlobId:"b"}]).map(p=>p.layer),[false,true]);
+let calls=0;
+const prepare=async i=>{
+ assert.equal(i,0);calls++;
+ return (_i,w,h,rgb)=>{
+  assert.equal(w,1000);assert.equal(h,750);assert.equal(rgb.length,w*h*3);
+  rgb.fill(255);
+  for(let y=0;y<100;y++)for(let x=0;x<100;x++){let d=(y*w+x)*3;rgb[d]=255;rgb[d+1]=0;rgb[d+2]=0;}
+ };
+};
+const pdf=Buffer.from(await renderHybridPdf(bytes,plan,prepare));
+assert.equal(calls,1);
+assert.equal(pdf.subarray(0,8).toString(),"%PDF-1.4");
+const content=pdf.toString("latin1");
+assert.equal(content.match(/\/Subtype \/Image/g)?.length,1);
+assert.ok(content.includes("/Bg Do")&&content.includes("/GS1000 gs"));
+writeFileSync(output,pdf);
+await assert.rejects(renderHybridPdf(bytes,plan,async()=>()=>{throw Error("broken canvas")}));
+await assert.rejects(renderHybridPdf(new ArrayBuffer(8),plan,prepare));
+console.log("Hybrid web adapter: checked-in WASM byte parity, mixed-page plan, conservative rejection, RGB and vector output passed");

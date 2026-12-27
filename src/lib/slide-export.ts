@@ -13,6 +13,7 @@ import { getMediaBlob } from "./storage";
 import { getRasterDimensions, HIGH_QUALITY_SCALE } from "./export-quality";
 import { buildRasterPdf, type RasterPdfPage } from "./raster-pdf";
 import { tryRustPdf, wantsRustPdf } from "./rust-pdf";
+import { tryHybridPdf } from "./rust-hybrid-pdf";
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -123,7 +124,8 @@ function drawTemplateBackground(
 async function drawItemToContext(
   ctx: CanvasRenderingContext2D,
   item: CanvasItem,
-  dark: boolean
+  dark: boolean,
+  strict = false
 ) {
   if (item.type === "image" && item.dataUrl) {
     ctx.fillStyle = "#FFFFFF";
@@ -145,7 +147,7 @@ async function drawItemToContext(
       const dx = item.x + pad + (boxW - drawW) / 2;
       const dy = item.y + pad + (boxH - drawH) / 2;
       ctx.drawImage(img, dx, dy, drawW, drawH);
-    }
+    } else if (strict) throw Error("Image unavailable for hybrid PDF");
     return;
   }
 
@@ -301,7 +303,8 @@ async function renderPageBackground(
   page: NotebookPage,
   width: number,
   height: number,
-  customTemplates?: CustomPaperTemplate[]
+  customTemplates?: CustomPaperTemplate[],
+  strict = false
 ): Promise<void> {
   drawTemplateBackground(ctx, page.paperTemplate, width, height);
 
@@ -311,10 +314,12 @@ async function renderPageBackground(
       const bgImg = await loadImage(bgAsset.src);
       if (bgImg) {
         ctx.drawImage(bgImg, 0, 0, width, height);
-      }
+      } else if (strict) throw Error("Background unavailable for hybrid PDF");
     } finally {
       if (bgAsset.revoke) URL.revokeObjectURL(bgAsset.src);
     }
+  } else if (strict && (page.backgroundImageBlobId || page.backgroundImageDataUrl || page.customTemplateId)) {
+    throw Error("Missing background for hybrid PDF");
   }
 
 }
@@ -337,14 +342,16 @@ export async function renderNotebookPageToCanvas(
   page: NotebookPage,
   pageIndex: number,
   customTemplates?: CustomPaperTemplate[],
-  scale = 1
+  scale = 1,
+  includeInk = true
 ): Promise<HTMLCanvasElement> {
   const { width, height } = resolvePageDimensions(page);
   const dark = isDarkPaperTemplate(page.paperTemplate);
   const { canvas, ctx } = setupRenderCanvas(width, height, scale);
+  try {
   // Wait for Thai fonts before measuring and painting text.
   if (document.fonts) await document.fonts.ready;
-  await renderPageBackground(ctx, page, width, height, customTemplates);
+  await renderPageBackground(ctx, page, width, height, customTemplates, !includeInk);
 
   const pageItems = notebook.items
     .filter(
@@ -353,9 +360,10 @@ export async function renderNotebookPageToCanvas(
     .sort((a, b) => a.zIndex - b.zIndex);
 
   for (const item of pageItems) {
-    await drawItemToContext(ctx, item, dark);
+    await drawItemToContext(ctx, item, dark, !includeInk);
   }
 
+  if (!includeInk) return canvas;
   const pageStrokes = notebook.strokes.filter(
     (st) => !st.deleted && (st.pageId === page.id || (!st.pageId && pageIndex === 0))
   );
@@ -374,6 +382,11 @@ export async function renderNotebookPageToCanvas(
   }
 
   return canvas;
+  } catch (error) {
+    canvas.width = 1;
+    canvas.height = 1;
+    throw error;
+  }
 }
 
 async function encodePdfPage(canvas: HTMLCanvasElement): Promise<{image: Blob; filter: RasterPdfPage["filter"]}> {
@@ -426,6 +439,29 @@ export async function exportNotebookToPdf(
     if (vector) {
       document.documentElement.dataset.shootnotePdfEngine = "rust";
       downloadPdf(vector, name);
+      return;
+    }
+    const hybrid = await tryHybridPdf(notebook,pages,async index=>{
+      const canvas=await renderNotebookPageToCanvas(notebook,pages[index],index,customTemplates,HIGH_QUALITY_SCALE,false);
+      return (_index,width,height,rgb)=>{
+        try {
+          const ctx=canvas.getContext("2d");
+          if(!ctx||canvas.width!==width||canvas.height!==height||rgb.length!==width*height*3)throw Error("Invalid hybrid canvas");
+          let dst=0;
+          for(let y=0;y<height;y+=32){
+            const rgba=ctx.getImageData(0,y,width,Math.min(32,height-y)).data;
+            for(let src=0;src<rgba.length;src+=4){
+              if(rgba[src+3]!==255)throw Error("Nonopaque hybrid layer");
+              rgb[dst++]=rgba[src];rgb[dst++]=rgba[src+1];rgb[dst++]=rgba[src+2];
+            }
+          }
+          if(dst!==rgb.length)throw Error("Incomplete hybrid layer");
+        } finally {canvas.width=1;canvas.height=1;}
+      };
+    });
+    if(hybrid){
+      document.documentElement.dataset.shootnotePdfEngine="rust-hybrid";
+      downloadPdf(hybrid,name);
       return;
     }
   }
