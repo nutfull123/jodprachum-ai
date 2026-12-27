@@ -74,7 +74,7 @@ export function HeaderBar({
             className="flex items-center gap-2 text-left group shrink-0"
           >
             <Image
-              src="/icons/icon-192.png"
+              src="/icons/paper-v1/icon-192.png"
               alt=""
               width={36}
               height={36}
