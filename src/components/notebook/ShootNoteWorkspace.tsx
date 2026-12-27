@@ -84,6 +84,12 @@ import {
 } from "../../lib/storage";
 import { downloadTextFile } from "../../lib/export-utils";
 import { normalizeImportTitle } from "../../lib/file-names";
+import {
+  copyNotebookFromBackup,
+  getBackupImportTitle,
+  readNotebookBackup,
+  writeNotebookBackup,
+} from "../../lib/notebook-backup";
 import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
 import { CustomTemplateModal } from "./CustomTemplateModal";
@@ -1166,11 +1172,7 @@ export function ShootNoteWorkspace({
       action: "ส่งออก",
     });
     if (!fileName) return;
-    const payload = JSON.stringify(
-      { format: "shootnote-v1", notebook: activeNotebook },
-      null,
-      2
-    );
+    const payload = writeNotebookBackup(activeNotebook);
     downloadTextFile(
       payload,
       fileName,
@@ -1180,37 +1182,27 @@ export function ShootNoteWorkspace({
 
   const handleImportBackup = async (file: File) => {
     try {
-      const raw = await file.text();
-      const parsed = JSON.parse(raw) as {
-        format?: string;
-        notebook?: ShootNotebook;
-      };
-      const nb = parsed.notebook || (parsed as unknown as ShootNotebook);
-      if (!nb || !Array.isArray(nb.strokes) || !Array.isArray(nb.items)) {
+      const nb = readNotebookBackup(await file.text());
+      if (!nb) {
         showNotice("ไฟล์สำรอง ShootNote ไม่ถูกต้อง");
         return;
       }
       const title = await requestName({
         title: "ตั้งชื่อสมุดจากไฟล์สำรอง",
-        defaultName: (typeof nb.title === "string" && nb.title.trim()) || normalizeImportTitle(file.name, ".shootnote.json") || "สมุดนำเข้า",
+        defaultName: getBackupImportTitle(nb, file.name),
         action: "นำเข้า",
       });
       if (!title) return;
       const now = Date.now();
-      const imported: ShootNotebook = {
-        ...nb,
+      const imported = copyNotebookFromBackup(nb, {
         title,
         folderId: currentFolderId ?? null,
         id:
           typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
             ? crypto.randomUUID()
-            : `nb-${Date.now()}`,
-        roomId: undefined,
-        roomPinProtected: undefined,
-        metaUpdatedAt: now,
-        createdAt: now,
-        updatedAt: now,
-      };
+            : `nb-${now}`,
+        now,
+      });
       await saveNotebook(imported);
       onUpsertNotebook(imported);
       onSelectNotebook(imported.id);
