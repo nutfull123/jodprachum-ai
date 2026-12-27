@@ -97,7 +97,10 @@ fn insert_underlay(
 /// Mixed pages retain their original dimensions and the vector ink overlay.
 /// Each optional layer is opaque, full-page RGB8; no font embedding yet.
 /// Untrusted or oversized data fails before a PDF is returned.
-pub fn build_hybrid_pdf(pages: &[Page], layers: &[Option<RgbLayer>]) -> Result<Vec<u8>, RenderError> {
+pub fn build_hybrid_pdf(
+    pages: &[Page],
+    layers: &[Option<RgbLayer>],
+) -> Result<Vec<u8>, RenderError> {
     if pages.len() != layers.len() || pages.is_empty() || pages.len() > 1000 {
         return Err(RenderError::InvalidPage);
     }
@@ -240,10 +243,7 @@ mod tests {
         };
         let pages = [page];
         assert_eq!(build_hybrid_pdf(&pages, &[None]), build_vector_pdf(&pages));
-        assert_eq!(
-            build_hybrid_pdf(&pages, &[]),
-            Err(RenderError::InvalidPage)
-        );
+        assert_eq!(build_hybrid_pdf(&pages, &[]), Err(RenderError::InvalidPage));
         for (w, h, pixels) in [(0, 1, vec![]), (2, 2, vec![0; 11]), (4097, 1, vec![])] {
             let layer = RgbLayer {
                 width: w,
