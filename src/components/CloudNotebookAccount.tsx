@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { Cloud } from "lucide-react";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import type { ShootNotebook } from "../types/notebook";
-import { copyNotebookFromBackup, readNotebookBackup } from "../lib/notebook-backup";
-import { createCloudPayload, getCloudLinkKey, parseCloudLink } from "../lib/cloud-notebook";
+import { copyNotebookFromBackup } from "../lib/notebook-backup";
+import { createCloudPayload, getCloudLinkKey, parseCloudLink, restoreCloudPayload } from "../lib/cloud-notebook";
+import { getMediaBlob } from "../lib/storage";
+import type { BackupMedia } from "../lib/portable-notebook";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -14,7 +16,7 @@ let authClient: SupabaseClient | null = null;
 
 interface Props {
   notebook?: ShootNotebook;
-  onOpenNotebook: (notebook: ShootNotebook) => Promise<void>;
+  onOpenNotebook: (notebook: ShootNotebook, media: BackupMedia[]) => Promise<void>;
 }
 
 type CloudEntry = { notebook_id: string; title: string | null };
@@ -132,7 +134,7 @@ function CloudLibrary({ session, notebook, onOpenNotebook }: Props & { session: 
     const storageKey = getCloudLinkKey(accountId, notebook.id);
     const link = parseCloudLink(localStorage.getItem(storageKey));
     const notebookId = link?.notebookId ?? crypto.randomUUID();
-    const payload = createCloudPayload(notebook, notebookId);
+    const payload = await createCloudPayload(notebook, notebookId, getMediaBlob);
     const client = accountClient();
     const query = link
       ? client.from(table).update({ payload }).eq("user_id", accountId).eq("notebook_id", notebookId)
@@ -156,14 +158,16 @@ function CloudLibrary({ session, notebook, onOpenNotebook }: Props & { session: 
     const { data, error } = await accountClient()
       .from(table).select("payload,revision").eq("user_id", accountId)
       .eq("notebook_id", entry.notebook_id).not("payload", "is", null).maybeSingle();
-    const cloud = !error && data ? readNotebookBackup(JSON.stringify(data.payload)) : null;
-    if (!cloud || !data || !Number.isSafeInteger(data.revision)) throw new Error("เปิดสมุดจากคลาวด์ไม่สำเร็จ");
+    if (error || !data || !Number.isSafeInteger(data.revision)) throw new Error("เปิดสมุดจากคลาวด์ไม่สำเร็จ");
+    const restored = await restoreCloudPayload(data.payload, () => crypto.randomUUID());
+    if (!restored) throw new Error("ไฟล์สมุดบนคลาวด์ไม่ถูกต้อง");
+    const cloud = restored.notebook;
     const copy = copyNotebookFromBackup(cloud, {
       title: cloud.title || "สมุดจากคลาวด์", id: crypto.randomUUID(), folderId: null, now: Date.now(),
     });
     const storageKey = getCloudLinkKey(accountId, copy.id);
     localStorage.setItem(storageKey, JSON.stringify({ notebookId: entry.notebook_id, revision: data.revision }));
-    try { await onOpenNotebook(copy); }
+    try { await onOpenNotebook(copy, restored.media); }
     catch (err) { localStorage.removeItem(storageKey); throw err; }
     setMessage("เปิดเป็นสำเนาในเครื่องแล้ว");
   }

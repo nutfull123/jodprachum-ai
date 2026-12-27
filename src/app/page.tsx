@@ -54,6 +54,7 @@ import {
   saveFolder,
   saveMeeting,
   saveNotebook,
+  saveNotebookWithMedia,
   setStoredApiKey,
   setStoredPasscode,
   setStoredTheme,
@@ -849,8 +850,8 @@ export default function HomePage() {
               notebook={workspaceMode === "notebook" && notebookView === "editor"
                 ? notebooks.find(notebook => notebook.id === activeNotebookId)
                 : undefined}
-              onOpenNotebook={async (notebook) => {
-                await saveNotebook(notebook);
+              onOpenNotebook={async (notebook, media) => {
+                await saveNotebookWithMedia(notebook, media);
                 handleUpsertNotebook(notebook);
                 setActiveNotebookId(notebook.id);
                 setNotebookView("editor");
