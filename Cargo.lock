@@ -90,6 +90,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "shootnote-api"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "shootnote-backup"
 version = "0.1.0"
 dependencies = [
