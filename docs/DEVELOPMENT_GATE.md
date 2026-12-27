@@ -123,3 +123,9 @@ cargo test --workspace --locked
 - Scope: new dependency-free (apart from shootnote-core) native writer for plain/lined paper and pressure-dependent ink. Keep exact legacy logical-pixel to point scale (0.75), translate y-down to PDF y-up, convert closed M/Q/Z paths to cubic curves, preserve per-stroke RGB and opacity, clip to page, support multiple MediaBoxes. Validate bounded inputs.
 - Test each of the 54 real SVG reference cases against quadratic/cubic sampled geometry. Independently render generated PDF using Poppler at 72 and 288 DPI, validate 2 page dimensions, zero raster images, opaque ink, transparent highlighter and lined margin. All previous gates still required.
 - Not a complete notebook export: no images, text/fonts (including Thai), custom paper or imported PDFs yet. No production export change, no storage migration or default Rust switch. Do not use this prototype for notebooks with unsupported content.
+
+- Stage 05A PASS (6efdcb85549eea305ec3f158409b5f9c11954051; [CI run 52057617871](https://github.com/nutfull123/jodprachum-ai/actions/runs/52057617871)): 54 live SVG geometry cases, valid two-page vector PDF and Poppler raster checks at 72/288 DPI, all previous tests, browser and Vercel passed. PR #14 merged.
+
+## Stage 05B: all built-in vector paper styles
+- Preserve the existing export Canvas background (not necessarily the CSS editor preview) for blank, lined, grid, dotted, cream, Cornell and three dark styles. Compare 36 live-recorded Canvas primitive sequences (9 styles × 4 page sizes including boundaries) against Rust. Dots become four cubic paths; reject oversized dot grids to bound memory.
+- Independently render nine-page PDF with Poppler at 288 DPI and check 22 color/position samples, with zero image objects. Publish example PDFs as CI artifacts. Require Stage 05A and all earlier gates. Custom background textures, attached content, and browser integration remain separate.

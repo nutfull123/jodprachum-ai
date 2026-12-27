@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-//! Native vector PDF prototype for ink and plain/lined paper. No browser or
+//! Native vector PDF prototype for ink and built-in paper templates. No browser or
 //! storage changes, and no support yet for attached content or embedded fonts.
 use shootnote_core::{
     centerline::InputPoint, ink_outline::ink_outline, pen_input::InkTool,
@@ -19,11 +19,9 @@ pub enum RenderError {
     InvalidPath,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Paper {
-    Plain,
-    Lined,
-}
+pub mod paper;
+pub use paper::Paper;
+use paper::{paper_primitives, Primitive};
 
 pub struct Ink {
     pub points: Vec<InputPoint>,
@@ -119,22 +117,51 @@ fn content(page: &Page) -> Result<(String, String), RenderError> {
     }
     let (w, h) = (page.width, page.height);
     let h_pt = h * 0.75;
-    let mut commands = format!(
-        "q\n0.75 0 0 -0.75 0 {h_pt:.2} cm\n0 0 {w:.6} {h:.6} re W n\n1 1 1 rg\n0 0 {w:.6} {h:.6} re f\n"
-    );
-    if page.paper == Paper::Lined {
-        writeln!(commands, "{} RG\n1 w", color([226, 232, 240])).unwrap();
-        let mut y = 36.0;
-        while y < h {
-            writeln!(commands, "0 {y:.6} m {w:.6} {y:.6} l S").unwrap();
-            y += 36.0;
+    let mut commands = format!("q\n0.75 0 0 -0.75 0 {h_pt:.2} cm\n0 0 {w:.6} {h:.6} re W n\n");
+    for primitive in paper_primitives(page.paper, w, h)? {
+        match primitive {
+            Primitive::Background { rgb, width, height } => {
+                writeln!(
+                    commands,
+                    "{} rg\n0 0 {width:.6} {height:.6} re f",
+                    color(rgb)
+                )
+                .unwrap();
+            }
+            Primitive::Line {
+                rgb,
+                width,
+                from,
+                to,
+            } => {
+                writeln!(
+                    commands,
+                    "{} RG\n{width:.6} w\n{:.6} {:.6} m {:.6} {:.6} l S",
+                    color(rgb),
+                    from[0],
+                    from[1],
+                    to[0],
+                    to[1]
+                )
+                .unwrap();
+            }
+            Primitive::Dot {
+                rgb,
+                center,
+                radius,
+            } => {
+                // Four cubic segments approximate a circle to <0.03% of radius.
+                let [x, y] = center;
+                let d = radius * 0.552_284_749_830_793_6;
+                let (l, r, t, b) = (x - radius, x + radius, y - radius, y + radius);
+                writeln!(
+                    commands,
+                    "{} rg\n{r:.6} {y:.6} m\n{r:.6} {:.6} {:.6} {b:.6} {x:.6} {b:.6} c\n{:.6} {b:.6} {l:.6} {:.6} {l:.6} {y:.6} c\n{l:.6} {:.6} {:.6} {t:.6} {x:.6} {t:.6} c\n{:.6} {t:.6} {r:.6} {:.6} {r:.6} {y:.6} c\nh f",
+                    color(rgb), y + d, x + d, x - d, y + d, y - d, x - d, x + d, y - d
+                )
+                .unwrap();
+            }
         }
-        writeln!(
-            commands,
-            "{} RG\n1.5 w\n84 0 m 84 {h:.6} l S",
-            color([252, 165, 165])
-        )
-        .unwrap();
     }
 
     let mut alphas = BTreeSet::new();

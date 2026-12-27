@@ -21,6 +21,9 @@ on:
       - "tests/wasm-web-adapter.mjs"
       - "tests/browser-ink-smoke.mjs"
       - "tests/verify-vector-pdf.py"
+      - "tests/verify-vector-paper.py"
+      - "tests/generate-vector-paper-reference.mjs"
+      - "src/lib/slide-export.ts"
       - "public/wasm/**"
       - "src/lib/rust-ink.ts"
       - "src/app/page.tsx"
@@ -95,6 +98,11 @@ jobs:
           reference="$RUNNER_TEMP/history-reference.tsv"
           node --experimental-strip-types tests/generate-history-reference.mjs "$reference"
           echo "SHOOTNOTE_HISTORY_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate live paper background oracle
+        run: |
+          reference="$RUNNER_TEMP/vector-paper.tsv"
+          node --experimental-strip-types tests/generate-vector-paper-reference.mjs "$reference"
+          echo "SHOOTNOTE_VECTOR_PAPER_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
@@ -111,6 +119,16 @@ jobs:
           fi
           cargo +stable run --locked -p shootnote-render --example vector_pdf -- "$RUNNER_TEMP/vector.pdf"
           python3 tests/verify-vector-pdf.py "$RUNNER_TEMP/vector.pdf"
+          cargo +stable run --locked -p shootnote-render --example paper_pdf -- "$RUNNER_TEMP/paper.pdf"
+          python3 tests/verify-vector-paper.py "$RUNNER_TEMP/paper.pdf"
+      - name: Publish verified vector PDF examples
+        uses: actions/upload-artifact@v4
+        with:
+          name: shootnote-vector-pdf-examples
+          path: |
+            ${{ runner.temp }}/vector.pdf
+            ${{ runner.temp }}/paper.pdf
+          if-no-files-found: error
       - name: Build pinned WASM ink adapter
         run: bash scripts/build-wasm-ink.sh
       - name: Verify actual WASM against live SVG reference
