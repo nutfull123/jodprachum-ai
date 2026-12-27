@@ -22,6 +22,7 @@ async function open(search,starter=false,blocked=false){
  await page.route("https://**",route=>route.abort());
  if(blocked)await page.route(blocked==="hybrid"?"**/wasm/hybrid-v2.json":"**/wasm/pdf-v1.json",route=>route.abort());
  await page.goto(origin+search,{waitUntil:"domcontentloaded"});
+ await page.locator('header img[src="/icons/icon-192.png"]').evaluate(image => image.decode());
  await page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().waitFor();
  if(starter)await activate(page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first());
  else await activate(page.getByRole("button",{name:"+ สมุดจด",exact:true}));

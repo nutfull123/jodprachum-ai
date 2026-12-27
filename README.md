@@ -1,5 +1,7 @@
 # ShootNote
 
+<img src="public/icons/icon-192.png" alt="" width="76" height="76" />
+
 **สมุดจดดิจิทัล · พื้นที่ทำงานร่วมกัน · ถอดเสียงประชุม AI**
 
 [เปิดใช้งาน ShootNote](https://jodprachum-ai.vercel.app) · [การตั้งค่าคลาวด์](CLOUD_SETUP.md) · [แผน Rust](docs/RUST_MIGRATION.md) · [ประวัติการพัฒนา](https://github.com/nutfull123/jodprachum-ai/commits/main/)
