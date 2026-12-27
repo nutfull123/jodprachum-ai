@@ -173,7 +173,7 @@ jobs:
       - name: Build pinned backup WASM
         run: CARGO_PROFILE_RELEASE_STRIP=true CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo +1.101.0 build --release --target wasm32-unknown-unknown --locked -p shootnote-backup-wasm
       - name: Verify actual backup WASM
-        run: node --experimental-strip-types tests/wasm-backup-parity.mjs target/wasm32-unknown-unknown/release/shootnote_backup_wasm.wasm "$SHOOTNOTE_BACKUP_FIXTURES"
+        run: node --experimental-strip-types tests/wasm-backup-parity.mjs target/wasm32-unknown-unknown/release/shootnote_backup_wasm.wasm "$SHOOTNOTE_BACKUP_FIXTURES" "$SHOOTNOTE_MEDIA_FIXTURES"
       - name: Publish verified backup WASM
         uses: actions/upload-artifact@v4
         with:
@@ -181,7 +181,7 @@ jobs:
           path: target/wasm32-unknown-unknown/release/shootnote_backup_wasm.wasm
           if-no-files-found: error
       - name: Verify checked-in backup WASM
-        run: node --experimental-strip-types tests/wasm-backup-parity.mjs target/wasm32-unknown-unknown/release/shootnote_backup_wasm.wasm "$SHOOTNOTE_BACKUP_FIXTURES" public/wasm/backup-v2.json
+        run: node --experimental-strip-types tests/wasm-backup-parity.mjs target/wasm32-unknown-unknown/release/shootnote_backup_wasm.wasm "$SHOOTNOTE_BACKUP_FIXTURES" "$SHOOTNOTE_MEDIA_FIXTURES" public/wasm/backup-v3.json
       - name: Build pinned PDF WASM
         run: CARGO_PROFILE_RELEASE_STRIP=true CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo +1.101.0 build --release --target wasm32-unknown-unknown --locked -p shootnote-pdf-wasm
       - name: Verify actual PDF WASM and rendering
