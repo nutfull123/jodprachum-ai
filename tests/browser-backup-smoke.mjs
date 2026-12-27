@@ -5,12 +5,12 @@ import { createRequire } from "node:module";
 const require = createRequire(process.env.PLAYWRIGHT_REQUIRE_PATH);
 const { chromium } = require("playwright");
 const browser = await chromium.launch();
-const page = await browser.newPage({
+let page;
+const context = {
   viewport: { width: 1440, height: 1000 },
   serviceWorkers: "block",
   acceptDownloads: true,
-});
-page.setDefaultTimeout(20_000);
+};
 const origin = "http://127.0.0.1:3010";
 const starter = "สมุดจด ShootNote · เริ่มต้นใช้งาน";
 
@@ -28,24 +28,28 @@ async function downloadBackup(name) {
   return { bytes, fileName, data: JSON.parse(bytes.toString("utf8")) };
 }
 
-try {
+async function exercise(search, expected, { blocked = false, legacy = false } = {}) {
+  page = await browser.newPage(context);
+  page.setDefaultTimeout(20_000);
+  if (blocked) await page.route("**/wasm/backup-v1.json", route => route.abort());
   await page.route("https://**", route => route.abort());
-  await page.goto(origin);
+  await page.goto(origin + search);
   await page.getByText(starter, { exact: true }).first().click();
   const original = await downloadBackup("ไฟล์สำรองภาษาไทย");
   assert.equal(original.data.format, "shootnote-v1");
   assert.equal(original.data.notebook.title, starter);
   assert.ok(original.data.notebook.items.length > 0);
 
-  await page.goto(origin);
+  await page.goto(origin + search);
   const choosing = page.waitForEvent("filechooser");
   await page.getByTitle("นำเข้าไฟล์สำรอง .shootnote", { exact: true }).click();
   await (await choosing).setFiles({
     name: original.fileName,
     mimeType: "application/json",
-    buffer: original.bytes,
+    buffer: legacy ? Buffer.from(JSON.stringify(original.data.notebook), "utf8") : original.bytes,
   });
   const dialog = page.getByRole("dialog", { name: "ตั้งชื่อสมุดจากไฟล์สำรอง" });
+  assert.equal(await page.locator("html").getAttribute("data-shootnote-backup-engine"), expected);
   const title = "สมุดนำเข้าทดสอบ";
   assert.equal(await dialog.getByRole("textbox").inputValue(), starter);
   await dialog.getByRole("textbox").fill(title);
@@ -57,7 +61,14 @@ try {
   for (const key of ["pages", "strokes", "items"]) {
     assert.deepEqual(imported.data.notebook[key], original.data.notebook[key], key);
   }
-  console.log("Backup browser round trip passed: Thai export filenames, import rename, separate ID and preserved content");
+  console.log("Backup browser round trip passed:", expected, legacy ? "legacy" : "v1");
+  await page.close();
+}
+
+try {
+  await exercise("", "typescript");
+  await exercise("?backup-engine=rust", "rust", { legacy: true });
+  await exercise("?backup-engine=rust", "typescript-fallback", { blocked: true });
 } finally {
   await browser.close();
 }

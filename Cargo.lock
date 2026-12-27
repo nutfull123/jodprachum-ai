@@ -97,6 +97,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "shootnote-backup-wasm"
+version = "0.1.0"
+dependencies = [
+ "shootnote-backup",
+]
+
+[[package]]
 name = "shootnote-core"
 version = "0.1.0"
 
