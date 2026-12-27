@@ -151,22 +151,22 @@ function renderIcon(size, { rounded, scale = 1.0 }) {
   return encodePng(size, size, out);
 }
 
-fs.mkdirSync(path.join(publicDir, "icons"), { recursive: true });
+fs.mkdirSync(path.join(publicDir, "icons/paper-v1"), { recursive: true });
 
 fs.writeFileSync(
-  path.join(publicDir, "icons/icon-192.png"),
+  path.join(publicDir, "icons/paper-v1/icon-192.png"),
   renderIcon(192, { rounded: true, scale: 1.0 })
 );
 fs.writeFileSync(
-  path.join(publicDir, "icons/icon-512.png"),
+  path.join(publicDir, "icons/paper-v1/icon-512.png"),
   renderIcon(512, { rounded: true, scale: 1.0 })
 );
 fs.writeFileSync(
-  path.join(publicDir, "icons/icon-maskable-512.png"),
+  path.join(publicDir, "icons/paper-v1/icon-maskable-512.png"),
   renderIcon(512, { rounded: false, scale: 0.78 })
 );
 fs.writeFileSync(
-  path.join(publicDir, "apple-touch-icon.png"),
+  path.join(publicDir, "icons/paper-v1/apple-touch-icon.png"),
   renderIcon(180, { rounded: false, scale: 0.9 })
 );
 

@@ -22,7 +22,16 @@ async function open(search,starter=false,blocked=false){
  await page.route("https://**",route=>route.abort());
  if(blocked)await page.route(blocked==="hybrid"?"**/wasm/hybrid-v2.json":"**/wasm/pdf-v1.json",route=>route.abort());
  await page.goto(origin+search,{waitUntil:"domcontentloaded"});
- await page.locator('header img[src="/icons/icon-192.png"]').evaluate(image => image.decode());
+ await page.locator('header img[src="/icons/paper-v1/icon-192.png"]').evaluate(image => image.decode());
+ const appleIcon = page.locator('link[rel="apple-touch-icon"]');
+ assert.equal(await appleIcon.getAttribute("href"), "/icons/paper-v1/apple-touch-icon.png");
+ const manifest = await (await page.request.get(origin + "/manifest.webmanifest")).json();
+ assert.equal(manifest.start_url, "/");
+ assert.deepEqual(manifest.icons.map(icon => icon.src), [
+  "/icons/paper-v1/icon-192.png",
+  "/icons/paper-v1/icon-512.png",
+  "/icons/paper-v1/icon-maskable-512.png",
+ ]);
  await page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first().waitFor();
  if(starter)await activate(page.getByText("สมุดจด ShootNote · เริ่มต้นใช้งาน",{exact:true}).first());
  else await activate(page.getByRole("button",{name:"+ สมุดจด",exact:true}));

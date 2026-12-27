@@ -1,4 +1,4 @@
-const CACHE_NAME = "shootnote-shell-v340";
+const CACHE_NAME = "shootnote-shell-paper-v1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -11,7 +11,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith("shootnote-shell-") && key !== CACHE_NAME)
             .map((oldKey) => caches.delete(oldKey))
         )
       )
