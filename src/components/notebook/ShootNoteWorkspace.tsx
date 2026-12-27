@@ -87,9 +87,9 @@ import { normalizeImportTitle } from "../../lib/file-names";
 import {
   copyNotebookFromBackup,
   getBackupImportTitle,
-  readNotebookBackup,
   writeNotebookBackup,
 } from "../../lib/notebook-backup";
+import { readBackupForImport } from "../../lib/rust-backup";
 import { HIGH_QUALITY_SCALE } from "../../lib/export-quality";
 import { useFileNameDialog } from "../FileNameDialog";
 import { CustomTemplateModal } from "./CustomTemplateModal";
@@ -1182,7 +1182,8 @@ export function ShootNoteWorkspace({
 
   const handleImportBackup = async (file: File) => {
     try {
-      const nb = readNotebookBackup(await file.text());
+      const { notebook: nb, engine } = await readBackupForImport(await file.text(), window.location.search);
+      document.documentElement.dataset.shootnoteBackupEngine = engine;
       if (!nb) {
         showNotice("ไฟล์สำรอง ShootNote ไม่ถูกต้อง");
         return;
