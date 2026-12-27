@@ -1,0 +1,47 @@
+name: Cloud account browser checks
+
+on:
+  push:
+    branches: ["cloud/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloud-account-browser.yml"
+      - "tests/browser-cloud-account.mjs"
+      - "src/components/CloudNotebookAccount.tsx"
+      - "src/components/HeaderBar.tsx"
+      - "src/lib/cloud-notebook.ts"
+      - "src/app/page.tsx"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-account-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://shootnote-account.test
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_mock_browser_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium harness
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser-harness" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          node "$RUNNER_TEMP/browser-harness/node_modules/playwright/cli.js" install chromium
+          echo "PLAYWRIGHT_REQUIRE_PATH=$RUNNER_TEMP/browser-harness/package.json" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Run browser against intercepted OAuth and account API
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-cloud.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/next-cloud.log"' EXIT
+          ready=0
+          for i in $(seq 1 20); do if curl -fsS http://127.0.0.1:3010/ >/dev/null; then ready=1; break; fi; sleep 2; done
+          test "$ready" = 1
+          node tests/browser-cloud-account.mjs
