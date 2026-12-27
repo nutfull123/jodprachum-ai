@@ -1,0 +1,39 @@
+name: Account notebook sync checks
+
+on:
+  push:
+    branches: ["cloud/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "tests/sql/account-*.sql"
+      - ".github/workflows/account-sync.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  account-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-password
+          POSTGRES_DB: shootnote
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shootnote"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify notebook ownership, stale writes and deletion
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d shootnote -v ON_ERROR_STOP=1 < tests/sql/account-auth-fixture.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d shootnote -v ON_ERROR_STOP=1 < supabase/migrations/20261227110713_account_notebook_sync.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d shootnote -v ON_ERROR_STOP=1 < tests/sql/account-notebook-sync.sql
