@@ -1,6 +1,11 @@
-# แผนย้าย ShootNote ไป Rust (ข้อเสนอ ยังไม่เริ่มเปลี่ยนสถาปัตยกรรม)
+# แผนย้าย ShootNote ไป Rust
 
 เป้าหมายคือให้สมุดจดและระบบส่งออกมีแกนประมวลผลที่ทดสอบแยกได้ รองรับ iPad, offline-first และสมุดเดิม โดยไม่รื้อ UI และระบบจัดเก็บพร้อมกัน
+
+## สถานะการย้าย Backend
+
+- Stage 08A: สัญญาข้อมูล public config ฝั่ง Rust และ parity กับ TypeScript (PR #38)
+- Stage 08B: [HTTP API ทดลองในเครื่องด้วย Axum](rust-stage-08b.md); ยังไม่เปลี่ยน API บน production และพัก Login/Cloud Sync ไว้
 
 ## สถาปัตยกรรมเป้าหมาย
 
