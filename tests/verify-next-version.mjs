@@ -10,6 +10,7 @@ const expected = getAppVersionPayload(
 );
 const response = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
 assert.equal(response.status, 200);
+assert.equal(response.headers.get("x-shootnote-api-engine"), "rust");
 assert.equal(response.headers.get("cache-control"), "no-store, no-cache, must-revalidate, max-age=0");
 assert.deepEqual(await response.json(), expected);
 console.log("PASS: production-mode Next.js /api/version matches shared release contract");
