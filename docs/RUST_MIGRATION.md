@@ -8,6 +8,7 @@
 - Stage 08B: [HTTP API ทดลองในเครื่องด้วย Axum](rust-stage-08b.md); ยังไม่เปลี่ยน API บน production และพัก Login/Cloud Sync ไว้
 - Stage 08C: [API เวอร์ชันแอป Rust และ release metadata ร่วมกับ Next.js](rust-stage-08c.md); ยังไม่สลับ production ไป Rust
 - Stage 08D1: [Rust/WASM server-side version route](rust-stage-08d1.md); คง Next.js เป็น HTTP adapter และ TypeScript fallback, ยังไม่ย้าย config/AI/cloud
+- Stage 08D2: [Rust/WASM server-side config route](rust-stage-08d2.md); ส่งเฉพาะรหัสสถานะเข้า Rust, คง TypeScript fallback และพัก Login/Cloud Sync
 
 ## สถาปัตยกรรมเป้าหมาย
 

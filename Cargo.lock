@@ -336,6 +336,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "shootnote-config-wasm"
+version = "0.1.0"
+dependencies = [
+ "shootnote-api",
+]
+
+[[package]]
 name = "shootnote-core"
 version = "0.1.0"
 

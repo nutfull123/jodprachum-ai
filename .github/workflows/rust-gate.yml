@@ -14,6 +14,10 @@ on:
       - "tests/verify-rust-api-http.py"
       - "tests/generate-api-version-reference.mjs"
       - "tests/verify-next-version.mjs"
+      - "tests/verify-next-config.mjs"
+      - "tests/verify-rust-config-wasm.mjs"
+      - "src/lib/rust-config-server.ts"
+      - "scripts/build-wasm-api-config.sh"
       - "tests/verify-rust-version-wasm.mjs"
       - "src/lib/rust-version-server.ts"
       - "server/wasm/**"
@@ -205,6 +209,11 @@ jobs:
           bash scripts/build-wasm-api-version.sh
           cmp target/wasm32-unknown-unknown/release/shootnote_api_wasm.wasm server/wasm/api-version-v1.wasm
           node --experimental-strip-types tests/verify-rust-version-wasm.mjs "$SHOOTNOTE_API_VERSION_FIXTURES"
+      - name: Build and verify Rust server config WASM
+        run: |
+          bash scripts/build-wasm-api-config.sh
+          cmp target/wasm32-unknown-unknown/release/shootnote_config_wasm.wasm server/wasm/api-config-v1.wasm
+          node --experimental-strip-types tests/verify-rust-config-wasm.mjs "$SHOOTNOTE_API_CONFIG_FIXTURES"
       - name: Build pinned backup WASM
         run: CARGO_PROFILE_RELEASE_STRIP=true CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo +1.101.0 build --release --target wasm32-unknown-unknown --locked -p shootnote-backup-wasm
       - name: Verify actual backup WASM
@@ -285,6 +294,7 @@ jobs:
           for i in $(seq 1 20); do if curl --max-time 5 -fsS http://127.0.0.1:3010/ >/dev/null; then ready=1; break; fi; sleep 2; done
           test "$ready" = 1
           node --experimental-strip-types tests/verify-next-version.mjs
+          node --experimental-strip-types tests/verify-next-config.mjs
           node tests/browser-ink-smoke.mjs
           node tests/browser-pdf-smoke.mjs
           node tests/browser-pdf-smoke.mjs webkit
