@@ -51,3 +51,25 @@ pub fn public_config<'a>(get: impl Fn(&str) -> Option<&'a str>) -> PublicConfig 
         has_cloud_files: has("BLOB_READ_WRITE_TOKEN"),
     }
 }
+
+/// Match the existing Next.js public release payload, using the same release metadata.
+/// For the native pilot, client build metadata is supplied with the server environment.
+pub fn public_version(
+    server_build_id: Option<&str>,
+    client_build_id: Option<&str>,
+    built_at: Option<&str>,
+) -> Value {
+    let release: Value = serde_json::from_str(include_str!("../../../src/lib/app-release.json"))
+        .expect("valid embedded release metadata");
+    let build_id = server_build_id
+        .map(js_trim)
+        .filter(|value| !value.is_empty())
+        .or_else(|| client_build_id.filter(|value| !value.is_empty()))
+        .unwrap_or("dev");
+    json!({
+        "buildId": build_id,
+        "version": release["version"].as_str().expect("release version string"),
+        "builtAt": built_at.unwrap_or(""),
+        "highlights": release["highlights"].as_array().expect("release highlights array"),
+    })
+}

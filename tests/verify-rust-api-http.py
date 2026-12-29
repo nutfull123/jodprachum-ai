@@ -5,8 +5,10 @@ import re
 import select
 import subprocess
 import sys
+from contextlib import contextmanager
 
-binary, fixtures = sys.argv[1:]
+binary, fixtures, *versions = sys.argv[1:]
+assert len(versions) <= 1
 
 
 def request(port, method, path):
@@ -19,12 +21,10 @@ def request(port, method, path):
         connection.close()
 
 
-with open(fixtures, encoding="utf-8") as file:
-    cases = [json.loads(line) for line in file]
-assert len(cases) == 25
-for case in cases:
+@contextmanager
+def server(values):
     # Explicitly isolate the child from real machine credentials.
-    env = {**case["env"], "SHOOTNOTE_API_PORT": "0"}
+    env = {**values, "SHOOTNOTE_API_PORT": "0"}
     process = subprocess.Popen(
         [binary], env=env, stdout=subprocess.PIPE, text=True
     )
@@ -34,22 +34,7 @@ for case in cases:
         match = re.fullmatch(r"ShootNote API listening on http://127\.0\.0\.1:(\d+)", line)
         assert match, line
         port = int(match[1])
-        for path in ("/api/config", "/api/config?probe=1"):
-            status, headers, body = request(port, "GET", path)
-            headers = {key.lower(): value for key, value in headers.items()}
-            assert status == 200, (case["name"], status)
-            assert headers["content-type"].startswith("application/json")
-            assert headers["cache-control"] == "no-store"
-            assert json.loads(body) == case["expected"], case["name"]
-            assert all(type(value) is bool for value in json.loads(body).values())
-        status, headers, body = request(port, "HEAD", "/api/config")
-        assert status == 200 and body == b""
-        assert {key.lower(): value for key, value in headers.items()}["cache-control"] == "no-store"
-        status, headers, _ = request(port, "POST", "/api/config")
-        assert status == 405
-        allow = {key.lower(): value for key, value in headers.items()}["allow"]
-        assert {method.strip() for method in allow.split(",")} == {"GET", "HEAD"}
-        assert request(port, "GET", "/api/missing")[0] == 404
+        yield port
     finally:
         process.terminate()
         try:
@@ -59,5 +44,34 @@ for case in cases:
             process.wait()
         process.stdout.close()
 
-print(f"PASS: {len(cases)} real HTTP config cases (GET, query, HEAD, 405, 404)")
 
+def verify(path, filename, count, cache_control):
+    with open(filename, encoding="utf-8") as file:
+        cases = [json.loads(line) for line in file]
+    assert len(cases) == count
+    for case in cases:
+        with server(case["env"]) as port:
+            for url in (path, path + "?probe=1"):
+                status, headers, body = request(port, "GET", url)
+                headers = {key.lower(): value for key, value in headers.items()}
+                assert status == 200, (case["name"], status)
+                assert headers["content-type"].startswith("application/json")
+                assert headers["cache-control"] == cache_control
+                actual = json.loads(body)
+                assert actual == case["expected"], case["name"]
+                if path == "/api/config":
+                    assert all(type(value) is bool for value in actual.values())
+            status, headers, body = request(port, "HEAD", path)
+            assert status == 200 and body == b""
+            assert {key.lower(): value for key, value in headers.items()}["cache-control"] == cache_control
+            status, headers, _ = request(port, "POST", path)
+            assert status == 405
+            allow = {key.lower(): value for key, value in headers.items()}["allow"]
+            assert {method.strip() for method in allow.split(",")} == {"GET", "HEAD"}
+            assert request(port, "GET", "/api/missing")[0] == 404
+    print(f"PASS: {len(cases)} real HTTP {path} cases (GET, query, HEAD, 405, 404)")
+
+
+verify("/api/config", fixtures, 25, "no-store")
+if versions:
+    verify("/api/version", versions[0], 12, "no-store, no-cache, must-revalidate, max-age=0")

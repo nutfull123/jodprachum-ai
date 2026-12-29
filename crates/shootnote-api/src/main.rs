@@ -2,7 +2,7 @@
 
 use axum::{extract::State, http::header, routing::get, Json, Router};
 use serde_json::Value;
-use shootnote_api::{public_config, PublicConfig};
+use shootnote_api::{public_config, public_version, PublicConfig};
 use std::{collections::HashMap, env, net::Ipv4Addr};
 
 const CONFIG_KEYS: [&str; 7] = [
@@ -23,12 +23,30 @@ fn read_config() -> PublicConfig {
     public_config(|key| values.get(key).map(String::as_str))
 }
 
+#[derive(Clone)]
+struct AppState {
+    config: PublicConfig,
+    version: Value,
+}
+
 async fn config(
-    State(config): State<PublicConfig>,
+    State(state): State<AppState>,
 ) -> ([(header::HeaderName, &'static str); 1], Json<Value>) {
     (
         [(header::CACHE_CONTROL, "no-store")],
-        Json(config.to_json()),
+        Json(state.config.to_json()),
+    )
+}
+
+async fn version(
+    State(state): State<AppState>,
+) -> ([(header::HeaderName, &'static str); 1], Json<Value>) {
+    (
+        [(
+            header::CACHE_CONTROL,
+            "no-store, no-cache, must-revalidate, max-age=0",
+        )],
+        Json(state.version),
     )
 }
 
@@ -40,7 +58,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let app = Router::new()
         .route("/api/config", get(config))
-        .with_state(read_config());
+        .route("/api/version", get(version))
+        .with_state(AppState {
+            config: read_config(),
+            version: public_version(
+                env::var("SHOOTNOTE_SERVER_BUILD_ID").ok().as_deref(),
+                env::var("NEXT_PUBLIC_APP_BUILD_ID").ok().as_deref(),
+                env::var("NEXT_PUBLIC_APP_BUILT_AT").ok().as_deref(),
+            ),
+        });
 
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
