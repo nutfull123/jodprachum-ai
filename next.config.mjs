@@ -39,7 +39,10 @@ const buildId = resolveBuildId();
 const nextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
-  outputFileTracingIncludes: { "/api/version": ["./server/wasm/api-version-v1.wasm"] },
+  outputFileTracingIncludes: {
+    "/api/version": ["./server/wasm/api-version-v1.wasm"],
+    "/api/config": ["./server/wasm/api-config-v1.wasm"],
+  },
   env: {
     NEXT_PUBLIC_APP_BUILD_ID: buildId,
     NEXT_PUBLIC_APP_BUILT_AT: process.env.NEXT_PUBLIC_APP_BUILT_AT || "",
