@@ -43,6 +43,7 @@ const nextConfig = {
     "/api/version": ["./server/wasm/api-version-v1.wasm"],
     "/api/config": ["./server/wasm/api-config-v1.wasm"],
     "/api/math/recognize": ["./server/wasm/api-math-v1.wasm"],
+    "/api/analyze": ["./server/wasm/api-analysis-v1.wasm"],
   },
   env: {
     NEXT_PUBLIC_APP_BUILD_ID: buildId,

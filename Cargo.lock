@@ -305,6 +305,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "shootnote-analysis-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "shootnote-api",
+]
+
+[[package]]
 name = "shootnote-api"
 version = "0.1.0"
 dependencies = [
