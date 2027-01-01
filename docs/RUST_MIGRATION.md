@@ -10,6 +10,8 @@
 - Stage 08D1: [Rust/WASM server-side version route](rust-stage-08d1.md); คง Next.js เป็น HTTP adapter และ TypeScript fallback, ยังไม่ย้าย config/AI/cloud
 - Stage 08D2: [Rust/WASM server-side config route](rust-stage-08d2.md); ส่งเฉพาะรหัสสถานะเข้า Rust, คง TypeScript fallback และพัก Login/Cloud Sync
 
+- Stage 08D3A: [native Rust math recognition result projection](rust-stage-08d3a.md); production ยังใช้ TypeScript, ห้ามส่งข้อมูล/คีย์ไปบริการ AI ในการทดสอบ; WASM integration เป็นขั้นถัดไป
+
 ## สถาปัตยกรรมเป้าหมาย
 
 - **`shootnote-core` (Rust)**: domain model ของสมุด หน้า เส้นปากกา รูปทรง การลบ การจัดลำดับ และฟังก์ชัน merge ที่ตรวจสอบแบบ deterministic

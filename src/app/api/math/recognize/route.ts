@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeMathRecognition } from "../../../../lib/math-recognition-result";
 import {
   DEFAULT_MODEL_CANDIDATES,
   GEMINI_API_BASE,
@@ -175,12 +176,7 @@ export async function POST(req: Request) {
       steps?: string[];
     };
 
-    return NextResponse.json({
-      expression: (parsed.expression || "").trim(),
-      displayText: (parsed.displayText || parsed.expression || "").trim(),
-      solution: (parsed.solution || "").trim(),
-      steps: Array.isArray(parsed.steps) ? parsed.steps : [],
-    });
+    return NextResponse.json(normalizeMathRecognition(parsed));
   } catch (err) {
     return NextResponse.json(
       {

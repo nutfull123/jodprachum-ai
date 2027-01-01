@@ -13,6 +13,9 @@ on:
       - "tests/generate-api-config-reference.mjs"
       - "tests/verify-rust-api-http.py"
       - "tests/generate-api-version-reference.mjs"
+      - "tests/generate-math-recognition-reference.mjs"
+      - "src/lib/math-recognition-result.ts"
+      - "src/app/api/math/recognize/route.ts"
       - "tests/verify-next-version.mjs"
       - "tests/verify-next-config.mjs"
       - "tests/verify-rust-config-wasm.mjs"
@@ -169,6 +172,11 @@ jobs:
           reference="$RUNNER_TEMP/api-version-reference.jsonl"
           node --experimental-strip-types tests/generate-api-version-reference.mjs "$reference"
           echo "SHOOTNOTE_API_VERSION_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate TypeScript math recognition reference
+        run: |
+          reference="$RUNNER_TEMP/math-recognition-reference.jsonl"
+          node --experimental-strip-types tests/generate-math-recognition-reference.mjs "$reference"
+          echo "SHOOTNOTE_MATH_RECOGNITION_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting
