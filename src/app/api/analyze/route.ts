@@ -4,12 +4,12 @@ import {
   GEMINI_RESPONSE_SCHEMA,
   buildAnalysisPrompt,
   isSafeGoogleUrl,
-  normalizeGeminiAnalysis,
   resolveAuth,
   selectBestFallbackModels,
   translateGeminiHttpError,
   type ListedGeminiModel,
 } from "@/lib/gemini-server";
+import { resolveMeetingAnalysis } from "@/lib/rust-analysis-server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -327,8 +327,8 @@ export async function POST(req: Request) {
           );
         }
 
-        const analysis = normalizeGeminiAnalysis(parsedRaw);
-        send({ type: "result", analysis });
+        const { analysis, engine } = await resolveMeetingAnalysis(parsedRaw);
+        send({ type: "result", analysis, engine });
       } catch (error) {
         if (!req.signal.aborted) {
           const message =

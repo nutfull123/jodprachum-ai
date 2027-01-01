@@ -16,6 +16,8 @@
 
 - Stage 08D4A: [native Rust meeting analysis fields](rust-stage-08d4a.md); production ยังใช้ TypeScript, เวลาวินาทีและ mind map ยังไม่ย้าย
 
+- Stage 08D4B: [Rust/WASM meeting result projection in the live API](rust-stage-08d4b.md); SSE และการคำนวณวินาที/Mind Map ใช้ TypeScript, เก็บ fallback
+
 ## สถาปัตยกรรมเป้าหมาย
 
 - **`shootnote-core` (Rust)**: domain model ของสมุด หน้า เส้นปากกา รูปทรง การลบ การจัดลำดับ และฟังก์ชัน merge ที่ตรวจสอบแบบ deterministic
