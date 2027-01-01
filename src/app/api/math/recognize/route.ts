@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { normalizeMathRecognition } from "../../../../lib/math-recognition-result";
+import { resolveMathRecognition } from "../../../../lib/rust-math-server";
 import {
   DEFAULT_MODEL_CANDIDATES,
   GEMINI_API_BASE,
@@ -176,7 +176,10 @@ export async function POST(req: Request) {
       steps?: string[];
     };
 
-    return NextResponse.json(normalizeMathRecognition(parsed));
+    const { payload, engine } = await resolveMathRecognition(parsed);
+    return NextResponse.json(payload, {
+      headers: { "X-ShootNote-API-Engine": engine },
+    });
   } catch (err) {
     return NextResponse.json(
       {

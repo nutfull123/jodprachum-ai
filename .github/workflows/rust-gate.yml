@@ -14,6 +14,11 @@ on:
       - "tests/verify-rust-api-http.py"
       - "tests/generate-api-version-reference.mjs"
       - "tests/generate-math-recognition-reference.mjs"
+      - "tests/verify-rust-math-wasm.mjs"
+      - "tests/verify-next-math.mjs"
+      - "tests/mock-math-provider.cjs"
+      - "src/lib/rust-math-server.ts"
+      - "scripts/build-wasm-api-math.sh"
       - "src/lib/math-recognition-result.ts"
       - "src/app/api/math/recognize/route.ts"
       - "tests/verify-next-version.mjs"
@@ -222,6 +227,11 @@ jobs:
           bash scripts/build-wasm-api-config.sh
           cmp target/wasm32-unknown-unknown/release/shootnote_config_wasm.wasm server/wasm/api-config-v1.wasm
           node --experimental-strip-types tests/verify-rust-config-wasm.mjs "$SHOOTNOTE_API_CONFIG_FIXTURES"
+      - name: Build and verify Rust server math WASM
+        run: |
+          bash scripts/build-wasm-api-math.sh
+          cmp target/wasm32-unknown-unknown/release/shootnote_math_wasm.wasm server/wasm/api-math-v1.wasm
+          node --experimental-strip-types tests/verify-rust-math-wasm.mjs "$SHOOTNOTE_MATH_RECOGNITION_FIXTURES"
       - name: Build pinned backup WASM
         run: CARGO_PROFILE_RELEASE_STRIP=true CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo +1.101.0 build --release --target wasm32-unknown-unknown --locked -p shootnote-backup-wasm
       - name: Verify actual backup WASM
@@ -295,7 +305,7 @@ jobs:
       - name: Browser integration smoke test
         timeout-minutes: 9
         run: |
-          npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
+          GEMINI_API_KEY= ACCESS_PASSCODE= NODE_OPTIONS="--require=$PWD/tests/mock-math-provider.cjs" npm run start -- --hostname 127.0.0.1 --port 3010 > "$RUNNER_TEMP/next-smoke.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/next-smoke.log"' EXIT
           ready=0
@@ -303,6 +313,7 @@ jobs:
           test "$ready" = 1
           node --experimental-strip-types tests/verify-next-version.mjs
           node --experimental-strip-types tests/verify-next-config.mjs
+          node tests/verify-next-math.mjs
           node tests/browser-ink-smoke.mjs
           node tests/browser-pdf-smoke.mjs
           node tests/browser-pdf-smoke.mjs webkit

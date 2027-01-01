@@ -355,6 +355,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "shootnote-math-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "shootnote-api",
+]
+
+[[package]]
 name = "shootnote-pdf-wasm"
 version = "0.1.0"
 dependencies = [

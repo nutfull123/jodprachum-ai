@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/shootnote-core", "crates/shootnote-wasm", "crates/shootnote-render", "crates/shootnote-pdf-wasm", "crates/shootnote-hybrid-wasm", "crates/shootnote-backup", "crates/shootnote-backup-wasm", "crates/shootnote-api", "crates/shootnote-api-wasm", "crates/shootnote-config-wasm"]
+members = ["crates/shootnote-core", "crates/shootnote-wasm", "crates/shootnote-render", "crates/shootnote-pdf-wasm", "crates/shootnote-hybrid-wasm", "crates/shootnote-backup", "crates/shootnote-backup-wasm", "crates/shootnote-api", "crates/shootnote-api-wasm", "crates/shootnote-config-wasm", "crates/shootnote-math-wasm"]
 resolver = "2"

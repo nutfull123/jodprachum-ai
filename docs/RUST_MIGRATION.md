@@ -12,6 +12,8 @@
 
 - Stage 08D3A: [native Rust math recognition result projection](rust-stage-08d3a.md); production ยังใช้ TypeScript, ห้ามส่งข้อมูล/คีย์ไปบริการ AI ในการทดสอบ; WASM integration เป็นขั้นถัดไป
 
+- Stage 08D3B: [server-side Rust/WASM math recognition response](rust-stage-08d3b.md); HTTP/AI provider calls ยังใช้ TypeScript และรองรับ fallback โดยไม่เปลี่ยน Login/Cloud
+
 ## สถาปัตยกรรมเป้าหมาย
 
 - **`shootnote-core` (Rust)**: domain model ของสมุด หน้า เส้นปากกา รูปทรง การลบ การจัดลำดับ และฟังก์ชัน merge ที่ตรวจสอบแบบ deterministic
