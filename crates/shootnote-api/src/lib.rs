@@ -73,3 +73,5 @@ pub fn public_version(
         "highlights": release["highlights"].as_array().expect("release highlights array"),
     })
 }
+
+pub mod math_recognition;
