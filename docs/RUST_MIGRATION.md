@@ -14,6 +14,8 @@
 
 - Stage 08D3B: [server-side Rust/WASM math recognition response](rust-stage-08d3b.md); HTTP/AI provider calls ยังใช้ TypeScript และรองรับ fallback โดยไม่เปลี่ยน Login/Cloud
 
+- Stage 08D4A: [native Rust meeting analysis fields](rust-stage-08d4a.md); production ยังใช้ TypeScript, เวลาวินาทีและ mind map ยังไม่ย้าย
+
 ## สถาปัตยกรรมเป้าหมาย
 
 - **`shootnote-core` (Rust)**: domain model ของสมุด หน้า เส้นปากกา รูปทรง การลบ การจัดลำดับ และฟังก์ชัน merge ที่ตรวจสอบแบบ deterministic

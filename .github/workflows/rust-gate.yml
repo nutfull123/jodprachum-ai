@@ -14,6 +14,10 @@ on:
       - "tests/verify-rust-api-http.py"
       - "tests/generate-api-version-reference.mjs"
       - "tests/generate-math-recognition-reference.mjs"
+      - "tests/generate-analysis-fields-reference.mjs"
+      - "src/lib/gemini-server.ts"
+      - "src/lib/mime.ts"
+      - "src/lib/mindmap-builder.ts"
       - "tests/verify-rust-math-wasm.mjs"
       - "tests/verify-next-math.mjs"
       - "tests/mock-math-provider.cjs"
@@ -182,6 +186,11 @@ jobs:
           reference="$RUNNER_TEMP/math-recognition-reference.jsonl"
           node --experimental-strip-types tests/generate-math-recognition-reference.mjs "$reference"
           echo "SHOOTNOTE_MATH_RECOGNITION_FIXTURES=$reference" >> "$GITHUB_ENV"
+      - name: Generate TypeScript meeting analysis fields reference
+        run: |
+          reference="$RUNNER_TEMP/analysis-fields-reference.jsonl"
+          node --experimental-strip-types tests/generate-analysis-fields-reference.mjs "$reference"
+          echo "SHOOTNOTE_ANALYSIS_FIELDS_FIXTURES=$reference" >> "$GITHUB_ENV"
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
       - name: Rust formatting

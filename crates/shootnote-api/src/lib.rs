@@ -75,3 +75,5 @@ pub fn public_version(
 }
 
 pub mod math_recognition;
+
+pub mod analysis_fields;
